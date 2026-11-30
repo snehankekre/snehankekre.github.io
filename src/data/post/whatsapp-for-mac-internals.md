@@ -16,7 +16,7 @@ my work account, and I left out what any message says. An update can change all 
 
 ## WhatsApp for Mac is a Mac Catalyst app
 
-The Mac binary is built for Mac Catalyst, Apple's way of running an iPad or iPhone app on
+The Mac binary is built for [Mac Catalyst](https://developer.apple.com/mac-catalyst/), Apple's way of running an iPad or iPhone app on
 macOS. `otool` shows the platform in the binary's build version, and the app's
 `Info.plist` declares the Mac user-interface idiom:
 
@@ -40,7 +40,7 @@ group folder and queries the same tables and columns this post uses: `ZWAMESSAGE
 
 ## The group container
 
-The data lives in an App Group container that the main app and its extensions share:
+The data lives in an [App Group](https://developer.apple.com/documentation/xcode/configuring-app-groups) container that the main app and its extensions share:
 
 ```text
 ~/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/
@@ -59,8 +59,8 @@ These are the files I looked at, with their sizes on my Mac.
 | `fts/` | 3 MB | a full-text search index |
 | `Logs/` | 30 MB | the app's logs |
 
-Each database has `-wal` and `-shm` files next to it, because they run in SQLite's WAL
-mode.
+Each database has `-wal` and `-shm` files next to it, because they run in SQLite's
+[WAL mode](https://www.sqlite.org/wal.html).
 
 ## Permission to read the folder
 
@@ -68,17 +68,17 @@ macOS 15 guards other apps' group containers. When my scheduled job first ran, m
 asked whether Python could access data from other apps, and it asked again on every run,
 every 15 minutes. Clicking Allow did not stick for a command-line program the way it does
 for an app. The prompts stopped once I added the Python binary to Full Disk Access in
-Privacy & Security.
+[Privacy & Security](https://support.apple.com/guide/mac-help/change-privacy-security-settings-on-mac-mchl211c911f/mac).
 
 That grant is tied to the binary's path. My job runs a virtualenv Python, which resolves
 to Homebrew's
 `/opt/homebrew/Cellar/python@3.12/3.12.13_2/.../bin/python3.12`, and the next
 `brew upgrade` would move it to a new path and bring the prompts back. I ran
-`brew pin python@3.12` to keep it where the grant points.
+[`brew pin python@3.12`](https://docs.brew.sh/Manpage#pin---formula---cask-installed_formulainstalled_cask-) to keep it where the grant points.
 
 ## A Core Data store
 
-`ChatStorage.sqlite` is a Core Data store. Core Data names each table after its entity
+`ChatStorage.sqlite` is a [Core Data](https://developer.apple.com/documentation/coredata) store. Core Data names each table after its entity
 with a `Z` prefix, gives every column a `Z` prefix, and adds three bookkeeping columns to
 every table: `Z_PK` (the row id), `Z_ENT` (which entity the row belongs to) and `Z_OPT` (a
 version number Core Data uses for optimistic locking).
@@ -112,8 +112,9 @@ three lengths: 20, 22 and 32 characters.
 ### Dates count from 2001
 
 `ZMESSAGEDATE` counts seconds since 1 January 2001 UTC, the reference date of Apple's
-`NSDate`. Add 978,307,200 to get a Unix timestamp. Core Data declares the column as
-`TIMESTAMP`, which gives it SQLite's numeric affinity, and SQLite stores a value with no
+[`NSDate`](https://developer.apple.com/documentation/foundation/nsdate). Add 978,307,200 to get a Unix timestamp. Core Data declares the column as
+`TIMESTAMP`, which gives it SQLite's
+[numeric affinity](https://www.sqlite.org/datatype3.html#type_affinity), and SQLite stores a value with no
 fractional part as an integer. About four in five rows in my copy are integers and the
 rest are reals, so code that reads the column should accept both. The newest message in
 my copy:
@@ -162,7 +163,7 @@ image or a document. I checked each one against the files on disk.
 | `ZMOVIEDURATION` | a video length | the page count of a PDF |
 
 For the eight most recent images, `ZLATITUDE` and `ZLONGITUDE` matched the height and
-width `sips` reported for the file. For six PDFs, `ZMOVIEDURATION` matched the page count
+width [`sips`](https://ss64.com/mac/sips.html) reported for the file. For six PDFs, `ZMOVIEDURATION` matched the page count
 Spotlight reported, from 1 page to 83. A location message uses the same two columns for
 real coordinates, so a script has to check the message type before it reads them.
 
@@ -182,14 +183,18 @@ any blobs, because the local files were enough for what I needed.
 
 The 7,683 text messages have no attachment, but 7,674 of them have a `ZWAMEDIAITEM` row
 anyway. Those rows are empty apart from `ZMETADATA`, a protobuf blob. `protoc
---decode_raw` decodes them without a schema. I ran it over a random sample of 300 and
+--decode_raw` decodes them without a schema, because the
+[wire format](https://protobuf.dev/programming-guides/encoding/) tags every value with its
+field number. I ran it over a random sample of 300 and
 recorded only which field numbers appear, never their contents.
 
 Field 68 is in all 300. Some also carry fields 5, 6 and 19 together, and those are
 replies. A day later I ran the same check over all 8,191 rows. Field 5 was in 1,956 of
 them (24%), and every one of those also had fields 6 and 19. In a random sample of 250,
 59 had field 5, and for all 59 its value was the `ZSTANZAID` of another message in the
-database, while field 6 was a WhatsApp user id (a JID). Field 19 is a nested message with a copy of the quoted message's
+database, while field 6 was a WhatsApp user id, a
+[JID](https://datatracker.ietf.org/doc/html/rfc7622) in the address format WhatsApp took
+from XMPP. Field 19 is a nested message with a copy of the quoted message's
 content. Each reply stores its own copy of the text it quotes.
 
 ## Sender names
@@ -213,20 +218,24 @@ the real name.
 
 ## Axolotl.sqlite
 
-`Axolotl.sqlite` holds the account's end-to-end encryption state. Axolotl was the original
-name of the Signal protocol's ratchet. The file's tables include `ZWAAXOLOTLSESSION`,
-`ZWAPREKEY` (1,733 rows), `ZWASIGNEDPREKEY` and `ZWASENDERKEY` for groups. There is also a
+`Axolotl.sqlite` holds the account's end-to-end encryption state. [Axolotl](https://signal.org/blog/advanced-ratcheting/) was the original
+name of the Signal protocol's
+[ratchet](https://signal.org/docs/specifications/doubleratchet/). The file's tables include `ZWAAXOLOTLSESSION`,
+`ZWAPREKEY` (1,733 rows, the one-time
+[prekeys](https://signal.org/docs/specifications/x3dh/) others use to start a session), `ZWASIGNEDPREKEY` and `ZWASENDERKEY` for groups. There is also a
 `ZWAPOSTQUANTUMPREKEY` table, empty in my copy. I only listed the table names and row
 counts. The file holds the account's encryption keys, so my scripts never read or copy it.
 
 ## Taking a snapshot before reading it
 
 Recent writes may still be in the `-wal` file, so a script can't copy `ChatStorage.sqlite`
-alone. Copying the three files one after another is also unsafe. If WhatsApp checkpoints
-the WAL into the main file between two of the copies, the copy pairs a main file and a
+alone. Copying the three files one after another is also unsafe. If WhatsApp
+[checkpoints](https://www.sqlite.org/wal.html#ckpt) the WAL into the main file between two of the copies, the copy pairs a main file and a
 WAL from different moments, and SQLite can read that as missing or corrupt pages.
 
-SQLite's backup API avoids both problems. My script opens the live file with `mode=ro`,
+SQLite's [backup API](https://www.sqlite.org/backup.html) avoids both problems, and
+Python exposes it as
+[`Connection.backup`](https://docs.python.org/3/library/sqlite3.html#sqlite3.Connection.backup). My script opens the live file with `mode=ro`,
 which in WAL mode lets the app keep writing, copies a consistent snapshot into a separate
 file, and does its joins there:
 

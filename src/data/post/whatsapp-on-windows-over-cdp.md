@@ -21,10 +21,13 @@ read.
 
 ## WhatsApp for Windows runs in WebView2
 
-WhatsApp for Windows is WhatsApp Web running inside Microsoft Edge WebView2, the
+WhatsApp for Windows is WhatsApp Web running inside
+[Microsoft Edge WebView2](https://learn.microsoft.com/en-us/microsoft-edge/webview2/), the
 component Windows apps use to embed Chromium. WebView2 reads extra Chromium command-line
-flags from an environment variable, including the flag that opens the DevTools remote
-debugging port:
+flags from an
+[environment variable](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/webview-features-flags), including the flag that opens the
+[DevTools protocol](https://chromedevtools.github.io/devtools-protocol/) remote debugging
+port:
 
 ```powershell
 [Environment]::SetEnvironmentVariable(
@@ -34,13 +37,17 @@ debugging port:
 ```
 
 After WhatsApp is started again, it listens on 127.0.0.1:9229 like any Chrome launched
-with that flag. Playwright's `connectOverCDP` attaches to it, and the script finds the
+with that flag. Playwright's
+[`connectOverCDP`](https://playwright.dev/docs/api/class-browsertype#browser-type-connect-over-cdp)
+attaches to it, and the script finds the
 page whose URL starts with `https://web.whatsapp.com`.
 
 ## Reading chats and messages
 
 WhatsApp Web ships its own module system, and `window.require` returns internal modules
-by name. `WAWebCollections` holds the chats and messages the app has in memory:
+by name. `WAWebCollections` holds the chats and messages the app has in memory.
+[whatsapp-web.js](https://github.com/pedroslopez/whatsapp-web.js/blob/38eb45b2759450cc6fccb6a7a3f2cbc3bdb87db2/src/util/Injected/Utils.js), an open-source
+WhatsApp Web client, reads the same collections:
 
 ```js
 import { chromium } from 'playwright-core';
@@ -114,7 +121,7 @@ const buf = await window.require('WAWebDownloadManager').downloadManager.downloa
 ```
 
 `downloadQpl` is a performance logger the app passes in from elsewhere, and the function
-expects one. A `Proxy` that returns itself for every property access and every call
+expects one. A [`Proxy`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy) that returns itself for every property access and every call
 stands in for it:
 
 ```js
@@ -125,7 +132,8 @@ const noop = new Proxy(function () {}, {
 ```
 
 Some of these calls are awaited, which is why `then` returns `undefined`. Without that,
-`noop.then` would be a function, `await` would treat the Proxy as a promise and call
+`noop.then` would be a function, `await` would treat the Proxy as a
+[thenable](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise#thenables) and call
 `then`, and nothing would ever resolve it.
 
 The script downloads at most 15 files a run, newest first, skips anything over 25 MB, and
