@@ -1,7 +1,7 @@
 ---
 title: Reading WhatsApp on Windows through a debugging port
 publishDate: 2026-11-30
-excerpt: "The Windows WhatsApp app encrypts its local message store, but it is WhatsApp Web running in Edge WebView2, and one environment variable opens a Chrome DevTools port on it. From there Playwright can read every chat the app has loaded, and download attachments with the app's decryptor."
+excerpt: "The Windows WhatsApp app encrypts its local message store, but it is WhatsApp Web running in Edge WebView2, and one registry value opens a Chrome DevTools port on it alone. From there Playwright can read every chat the app has loaded, and download attachments with the app's decryptor."
 image: '~/assets/images/og-whatsapp-on-windows-over-cdp.png'
 draft: false
 ---
@@ -25,16 +25,30 @@ WhatsApp for Windows is WhatsApp Web running inside
 [Microsoft Edge WebView2](https://learn.microsoft.com/en-us/microsoft-edge/webview2/), the
 component Windows apps use to embed Chromium. WebView2 reads extra Chromium command-line
 flags from an
-[environment variable](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/webview-features-flags), including the flag that opens the
+[environment variable](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/webview-features-flags),
+`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`, and one of those flags opens the
 [DevTools protocol](https://chromedevtools.github.io/devtools-protocol/) remote debugging
-port:
+port. I started with that variable, set for my Windows user, and it reached more than
+WhatsApp. In my test VM, Teams picked up the same flag (new Outlook did not), and both apps
+asked for port 9229. Whichever started first got 127.0.0.1:9229, and the other fell back to
+`[::1]:9229`. When Teams started first, my script connected to Teams.
+
+WebView2 also reads its flags from a
+[registry value named after the app](https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/win32/webview2-idl#createcorewebview2environmentwithoptions).
+It checks the app's Application User Model ID first, then its executable name, which
+WebView2 passes to its browser process as `--webview-exe-name=WhatsApp.Root.exe`. This
+opens the port for WhatsApp alone:
 
 ```powershell
-[Environment]::SetEnvironmentVariable(
-  'WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS',
-  '--remote-debugging-port=9229 --remote-allow-origins=http://127.0.0.1:9229',
-  'User')
+$k = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+if (-not (Test-Path $k)) { New-Item -Path $k -Force | Out-Null }
+New-ItemProperty -Path $k -Name 'WhatsApp.Root.exe' -PropertyType String -Force `
+  -Value '--remote-debugging-port=9229 --remote-allow-origins=http://127.0.0.1:9229'
 ```
+
+Only administrators can write under `Policies`, in `HKCU` as well as `HKLM`, so this runs
+in an elevated PowerShell. With the value set and the variable removed, I started Teams
+first and WhatsApp second. Teams had no debugging port, and WhatsApp held 127.0.0.1:9229.
 
 After WhatsApp is started again, it listens on 127.0.0.1:9229 like any Chrome launched
 with that flag. Playwright's
@@ -145,11 +159,13 @@ Anything that can reach 127.0.0.1:9229 can run code inside WhatsApp with the sam
 this script has, including sending messages as you. The port listens only on localhost,
 and `--remote-allow-origins` limits which web pages may open a DevTools connection, but
 malware already running on the machine would not need a web page. I would only run this
-on a machine that runs nothing else, under an account nobody else uses.
+on a machine that runs nothing else, under an account nobody else uses. The registry value
+keeps the port to WhatsApp. With the environment variable, anything on the machine could
+also drive Teams through the port Teams held.
 
 ## Keeping it running
 
-The environment variable must be set before WhatsApp
-starts, so the setup script adds WhatsApp to startup after setting it. The laptop must not
+The registry value must be in place before WhatsApp starts, so the setup script adds
+WhatsApp to startup after setting it. The laptop must not
 sleep, and WhatsApp must stay linked to the phone. If it is logged out, the script fails
 on the next run with "WhatsApp has no chats loaded".
