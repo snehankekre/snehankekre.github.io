@@ -10,7 +10,10 @@ I have a script that reads my work WhatsApp every 15 minutes and lists the messa
 waiting on a reply. On a Mac it copies the app's SQLite database, which
 [keeps every message unencrypted](/posts/whatsapp-for-mac-internals). In November I had
 to make the same script run on Windows, for an always-on laptop. I built it in a Windows
-11 virtual machine, and the Mac approach stopped working there.
+11 virtual machine, and the Mac approach stopped working there. The way in was a
+debugging port on the running app. Opening it the documented way, with an environment
+variable, gave Microsoft Teams a debugging port too, and when Teams started first my
+script read Teams instead of WhatsApp. A registry value that names WhatsApp alone fixed it.
 
 On the Windows build I installed on 27 November 2026, the app keeps its data in
 IndexedDB, Chromium's LevelDB-backed browser database, under
