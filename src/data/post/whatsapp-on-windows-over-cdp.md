@@ -21,8 +21,8 @@ IndexedDB, Chromium's LevelDB-backed browser database, under
 18 MB. Chat names and ids were readable in those files. I searched them for 8 messages I
 knew had arrived between 18:00 and 18:53 that day, as UTF-8 and as UTF-16, and found none.
 LevelDB can compress its blocks, but the chat names came through readable in the same
-files, so I take the message text to be encrypted. I haven't worked out how, or where the
-key lives.
+files. The app encrypts the message text before it stores it, with a key it keeps in the
+same folder ([details below](#the-encrypted-store)).
 
 The running app holds the decrypted messages in memory, and the script reads them from
 there. [whatsapp-web.js](https://github.com/pedroslopez/whatsapp-web.js/blob/38eb45b2759450cc6fccb6a7a3f2cbc3bdb87db2/README.md) already reads
@@ -173,6 +173,28 @@ Some of these calls are awaited, which is why `then` returns `undefined`. Withou
 
 The script downloads at most 15 files a run, newest first, skips anything over 25 MB, and
 gives up on a file after three failed attempts.
+
+## The encrypted store
+
+The debugging port also opens the app's IndexedDB from inside the page, where the
+structure is easier to read than in the LevelDB files. On 30 November the `message` store
+in the `model-storage` database had 10,385 rows, about as many as the Mac database holds
+for the same account, against the 278 messages in memory. Each row keeps its id, type,
+timestamp, sender and recipient as plain fields. The text sits in a field named
+`msgRowOpaqueData`, which holds a ciphertext, a 16-byte IV, a key id and a scheme number.
+All 10,383 ciphertexts were multiples of 16 bytes. That fits AES-CBC with padding, and the
+app ships a `WACryptoAesCbc` module, but I haven't confirmed the cipher.
+
+Every row had key id 1. The key lives in a second database, `wawc_db_enc`, whose `keys`
+store held a single Web Crypto `CryptoKey`: an HKDF base key, marked non-extractable, with
+an expiry in September 2028. The non-extractable flag only stops page scripts from
+exporting the key. When Chromium stores a `CryptoKey` in IndexedDB, its serializer
+[writes the key's raw bytes](https://chromium.googlesource.com/chromium/src/+/a259ceb6d9caef1ddbcc43f1a633a9939bdf0771/third_party/blink/renderer/bindings/modules/v8/serialization/v8_script_value_serializer_for_modules.cc#645) whatever the flag says,
+and both databases live in the same folder,
+`https_web.whatsapp.com_0.indexeddb.leveldb`. So the files probably carry everything
+needed to read the messages, unless the key derivation also uses a value kept somewhere
+else. I haven't decrypted a row to prove it, because I don't know the salt and info the
+app passes to HKDF.
 
 ## Security
 
