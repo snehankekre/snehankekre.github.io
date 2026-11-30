@@ -31,10 +31,12 @@ $ defaults read /Applications/WhatsApp.app/Contents/Info.plist UIDeviceFamily
 ( 6 )
 ```
 
-So the Mac app uses the iPhone app's database. Forensic tools that parse iPhone backups,
-such as [iLEAPP](https://github.com/abrignoni/iLEAPP), already know its tables. On a Mac
-the file sits in your home folder, where any process you run with access to it can read
-it.
+The database has the same schema as on an iPhone.
+[iLEAPP](https://github.com/abrignoni/iLEAPP/blob/83b2b39df65409cfa3bda5357fd35d3c88f2be9f/scripts/artifacts/whatsApp.py),
+a forensic tool for iPhone images, reads `ChatStorage.sqlite` from the phone's shared app
+group folder and queries the same tables and columns this post uses: `ZWAMESSAGE`,
+`ZWACHATSESSION`, `ZWAMEDIAITEM`, `ZWAGROUPMEMBER`, `ZMETADATA`, `ZLATITUDE` and
+`ZLONGITUDE`. On a Mac the file sits in your home folder.
 
 ## The group container
 
@@ -59,6 +61,20 @@ These are the files I looked at, with their sizes on my Mac.
 
 Each database has `-wal` and `-shm` files next to it, because they run in SQLite's WAL
 mode.
+
+## Permission to read the folder
+
+macOS 15 guards other apps' group containers. When my scheduled job first ran, macOS
+asked whether Python could access data from other apps, and it asked again on every run,
+every 15 minutes. Clicking Allow did not stick for a command-line program the way it does
+for an app. The prompts stopped once I added the Python binary to Full Disk Access in
+Privacy & Security.
+
+That grant is tied to the binary's path. My job runs a virtualenv Python, which resolves
+to Homebrew's
+`/opt/homebrew/Cellar/python@3.12/3.12.13_2/.../bin/python3.12`, and the next
+`brew upgrade` would move it to a new path and bring the prompts back. I ran
+`brew pin python@3.12` to keep it where the grant points.
 
 ## A Core Data store
 
@@ -95,8 +111,12 @@ three lengths: 20, 22 and 32 characters.
 
 ### Dates count from 2001
 
-`ZMESSAGEDATE` is a float of seconds since 1 January 2001 UTC, the reference date of
-Apple's `NSDate`. Add 978,307,200 to get a Unix timestamp. The newest message in my copy:
+`ZMESSAGEDATE` counts seconds since 1 January 2001 UTC, the reference date of Apple's
+`NSDate`. Add 978,307,200 to get a Unix timestamp. Core Data declares the column as
+`TIMESTAMP`, which gives it SQLite's numeric affinity, and SQLite stores a value with no
+fractional part as an integer. About four in five rows in my copy are integers and the
+rest are reals, so code that reads the column should accept both. The newest message in
+my copy:
 
 ```text
 sqlite> select ZMESSAGEDATE, datetime(ZMESSAGEDATE + 978307200, 'unixepoch')
@@ -125,7 +145,9 @@ carry: text, the MIME type of an attachment, a duration, coordinates, or a vCard
 | 15 | 88 | sticker: `image/webp` |
 
 I can't name the other 15 types with confidence. They include 187 rows of type 10 and 50
-of type 14. My extractor keeps those as numbers.
+of type 14. iLEAPP doesn't name them either. Its notes say its `ZMESSAGETYPE` mapping
+"is not sourced", and the only type it acts on is 5, for coordinates. My extractor keeps
+the unknown types as numbers.
 
 ## Reused columns
 
@@ -163,10 +185,11 @@ anyway. Those rows are empty apart from `ZMETADATA`, a protobuf blob. `protoc
 --decode_raw` decodes them without a schema. I ran it over a random sample of 300 and
 recorded only which field numbers appear, never their contents.
 
-Field 68 is in all 300. About 28% also carry fields 5, 6 and 19 together, and those are
-replies. I checked a second random sample of 250: 59 had field 5, and for all 59 its
-value was the `ZSTANZAID` of another message in the database, while field 6 was a WhatsApp
-user id (a JID). Field 19 is a nested message with a copy of the quoted message's
+Field 68 is in all 300. Some also carry fields 5, 6 and 19 together, and those are
+replies. A day later I ran the same check over all 8,191 rows. Field 5 was in 1,956 of
+them (24%), and every one of those also had fields 6 and 19. In a random sample of 250,
+59 had field 5, and for all 59 its value was the `ZSTANZAID` of another message in the
+database, while field 6 was a WhatsApp user id (a JID). Field 19 is a nested message with a copy of the quoted message's
 content. Each reply stores its own copy of the text it quotes.
 
 ## Sender names
@@ -196,43 +219,44 @@ name of the Signal protocol's ratchet. The file's tables include `ZWAAXOLOTLSESS
 `ZWAPOSTQUANTUMPREKEY` table, empty in my copy. I only listed the table names and row
 counts. The file holds the account's encryption keys, so my scripts never read or copy it.
 
-## Copying the database before reading it
+## Taking a snapshot before reading it
 
-Opening `ChatStorage.sqlite` in place while WhatsApp writes to it risks lock contention,
-and recent writes may still be in the `-wal` file. My script copies the database with its
-`-wal` and `-shm` files to a separate folder, opens the copy with `mode=ro`, and joins the
-tables into one row per message:
+Recent writes may still be in the `-wal` file, so a script can't copy `ChatStorage.sqlite`
+alone. Copying the three files one after another is also unsafe. If WhatsApp checkpoints
+the WAL into the main file between two of the copies, the copy pairs a main file and a
+WAL from different moments, and SQLite can read that as missing or corrupt pages.
+
+SQLite's backup API avoids both problems. My script opens the live file with `mode=ro`,
+which in WAL mode lets the app keep writing, copies a consistent snapshot into a separate
+file, and does its joins there:
 
 ```python
-import os, shutil, sqlite3, datetime
+import os, sqlite3, datetime
 
 SRC = os.path.expanduser("~/Library/Group Containers/group.net.whatsapp.WhatsApp.shared")
-DST = "wa-copy"
-os.makedirs(DST, exist_ok=True)
-for f in os.listdir(SRC):
-    if f.startswith("ChatStorage.sqlite"):  # the db and its -wal and -shm
-        shutil.copy2(os.path.join(SRC, f), DST)
+live = sqlite3.connect(f"file:{SRC}/ChatStorage.sqlite?mode=ro", uri=True)
+con = sqlite3.connect("wa-copy.sqlite")
+live.backup(con)  # one read transaction, so the copy is a single point in time
+live.close()
 
-con = sqlite3.connect(f"file:{DST}/ChatStorage.sqlite?mode=ro", uri=True)
 rows = con.execute("""
     select c.ZPARTNERNAME, m.ZMESSAGEDATE + 978307200, m.ZISFROMME, m.ZMESSAGETYPE, m.ZTEXT
     from ZWAMESSAGE m join ZWACHATSESSION c on c.Z_PK = m.ZCHATSESSION
     order by m.ZMESSAGEDATE desc limit 20""")
 for chat, ts, mine, mtype, text in rows:
-    when = datetime.datetime.fromtimestamp(ts) if ts else None
+    when = datetime.datetime.fromtimestamp(ts, datetime.timezone.utc) if ts else None
     print(when, chat, "me" if mine else "them", mtype, (text or "")[:60])
 ```
 
-Copying three files while the app writes could catch them at slightly different moments.
-The script has run every 15 minutes since 12 November without a problem I could see, but
-SQLite's backup API on the live file would rule it out.
+On my 11 MB database the backup took 0.07 seconds.
 
 ## A logout deletes the local history
 
-On 10 November a work account I had access to was logged out of the Mac app, and the app
-deleted its local history. The copy my script had made earlier was the only complete
-record left: 106,625 messages across 776 chats. None of the media survived, because I had
-copied only the databases.
+On 10 November the account signed in to the Mac app was logged out, and the app deleted
+its local history. The copy my script had made five days earlier was the only complete
+record left. It had the text of every message and none of the media, because I had copied
+only the databases. The counts in this post come from the account I signed in to
+afterwards.
 
 To a script, a logout looks like an ordinary run that found fewer messages, and the next
 run would have overwritten the only copy with a nearly empty one. The script now refuses
