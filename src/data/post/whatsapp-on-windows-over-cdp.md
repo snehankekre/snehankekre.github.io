@@ -12,9 +12,23 @@ waiting on a reply. On a Mac it copies the app's SQLite database, which
 to make the same script run on Windows, for an always-on laptop. I built it in a Windows
 11 virtual machine, and the Mac approach stopped working there.
 
-On the Windows build I installed on 27 November 2026, the message text in the app's local
-storage was encrypted, so copying its files got me nothing readable. The running app
-holds the decrypted messages in memory, and the script reads them from there.
+On the Windows build I installed on 27 November 2026, the app keeps its data in
+IndexedDB, Chromium's LevelDB-backed browser database, under
+`LocalCache\EBWebView\Default\IndexedDB` in its package folder. After the first sync it was
+18 MB. Chat names and ids were readable in those files. I searched them for 8 messages I
+knew had arrived between 18:00 and 18:53 that day, as UTF-8 and as UTF-16, and found none.
+LevelDB can compress its blocks, but the chat names came through readable in the same
+files, so I take the message text to be encrypted. I haven't worked out how, or where the
+key lives.
+
+The running app holds the decrypted messages in memory, and the script reads them from
+there. [whatsapp-web.js](https://github.com/pedroslopez/whatsapp-web.js/blob/38eb45b2759450cc6fccb6a7a3f2cbc3bdb87db2/README.md) already reads
+WhatsApp Web in memory, from a browser that Puppeteer launches, and it signs in as a new
+linked device by QR code. The WhatsApp app on the laptop is already linked to the phone,
+so my script attaches to it and adds no device and no second browser. The whatsapp-web.js
+README warns that WhatsApp does not allow unofficial clients and may block accounts that
+use them. My script only reads from the official app, and I can't say whether WhatsApp
+could tell the difference.
 
 The script is read-only. It never sends a message, clicks anything or marks a chat as
 read.
@@ -60,8 +74,8 @@ page whose URL starts with `https://web.whatsapp.com`.
 
 WhatsApp Web ships its own module system, and `window.require` returns internal modules
 by name. `WAWebCollections` holds the chats and messages the app has in memory.
-[whatsapp-web.js](https://github.com/pedroslopez/whatsapp-web.js/blob/38eb45b2759450cc6fccb6a7a3f2cbc3bdb87db2/src/util/Injected/Utils.js), an open-source
-WhatsApp Web client, reads the same collections:
+whatsapp-web.js
+[reads the same collections](https://github.com/pedroslopez/whatsapp-web.js/blob/38eb45b2759450cc6fccb6a7a3f2cbc3bdb87db2/src/util/Injected/Utils.js):
 
 ```js
 import { chromium } from 'playwright-core';
@@ -92,7 +106,11 @@ had no `_serialized` property, which is why the id comes from `toString()`.
 
 ## Keeping messages the app drops from memory
 
-The app holds only recent messages in memory, so one read is never the whole history. The
+The app holds only recent messages in memory. Shortly after a fresh start on 30 November
+it held 278 messages across 156 chats. For 130 of those chats it had loaded one message or
+none, usually the last one shown in the chat list, and the most it had for any chat was
+53. The Mac app's database for the same account has over 10,000 message rows. One read is
+never the whole history. The
 script keeps every message it has ever seen in a JSON store and writes its CSV output from
 that store, so the history only grows. Each chat and message gets an integer id the first
 time it appears, which keeps the output in the same shape as on the Mac, where ids come
