@@ -199,9 +199,11 @@ app passes to HKDF.
 ## Security
 
 Anything that can reach 127.0.0.1:9229 can run code inside WhatsApp with the same power
-this script has, including sending messages as you. The port listens only on localhost,
-and `--remote-allow-origins` limits which web pages may open a DevTools connection, but
-malware already running on the machine would not need a web page. I would only run this
+this script has, including sending messages as you. On 1 December I tried it in the test
+VM. One call to `sendTextMsgToChat` from the app's `WAWebSendTextMsgChatAction` module sent
+a text from the work account to my personal number, and the app marked it sent. The port
+listens only on localhost, and `--remote-allow-origins` limits which web pages may open a
+DevTools connection, but malware already running on the machine would not need a web page. I would only run this
 on a machine that runs nothing else, under an account nobody else uses. The registry value
 keeps the port to WhatsApp. With the environment variable, anything on the machine could
 also drive Teams through the port Teams held.
