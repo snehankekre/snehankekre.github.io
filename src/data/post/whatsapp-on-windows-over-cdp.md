@@ -1,7 +1,7 @@
 ---
 title: Reading WhatsApp on Windows through a debugging port
 publishDate: 2026-11-30
-excerpt: "The Windows WhatsApp app encrypts its local message store, but it is WhatsApp Web running in Edge WebView2, and one registry value opens a Chrome DevTools port on it alone. From there Playwright can read every chat the app has loaded, and download attachments with the app's decryptor."
+excerpt: "The Windows WhatsApp app encrypts its local message store, but it is WhatsApp Web running in Edge WebView2, and one registry value opens a Chrome DevTools port on it alone. From there a script can read every chat the app has loaded, download attachments with the app's decryptor, and send texts and PDFs."
 image: '~/assets/images/og-whatsapp-on-windows-over-cdp.png'
 draft: false
 ---
@@ -28,13 +28,14 @@ The running app holds the decrypted messages in memory, and the script reads the
 there. [whatsapp-web.js](https://github.com/pedroslopez/whatsapp-web.js/blob/38eb45b2759450cc6fccb6a7a3f2cbc3bdb87db2/README.md) already reads
 WhatsApp Web in memory, from a browser that Puppeteer launches, and it signs in as a new
 linked device by QR code. The WhatsApp app on the laptop is already linked to the phone,
-so my script attaches to it and adds no device and no second browser. The whatsapp-web.js
+so my scripts attach to it and add no device and no second browser. The whatsapp-web.js
 README warns that WhatsApp does not allow unofficial clients and may block accounts that
-use them. My script only reads from the official app, and I can't say whether WhatsApp
+use them. My scripts only drive the official app, and I can't say whether WhatsApp
 could tell the difference.
 
-The script is read-only. It never sends a message, clicks anything or marks a chat as
-read.
+The sync is read-only. It never sends a message, clicks anything or marks a chat as
+read. Sending is a separate tool that runs once per message a person has approved
+([below](#sending-a-text-or-a-file)).
 
 ## WhatsApp for Windows runs in WebView2
 
@@ -66,12 +67,23 @@ New-ItemProperty -Path $k -Name 'WhatsApp.Root.exe' -PropertyType String -Force 
 Only administrators can write under `Policies`, in `HKCU` as well as `HKLM`, so this runs
 in an elevated PowerShell. With the value set and the variable removed, I started Teams
 first and WhatsApp second. Teams had no debugging port, and WhatsApp held 127.0.0.1:9229.
+On 1 December I ran the same setup on the real laptop, an x64 machine on Windows 11. The
+admin step worked, and the process listening on 127.0.0.1:9229 was WhatsApp's WebView2.
 
 After WhatsApp is started again, it listens on 127.0.0.1:9229 like any Chrome launched
-with that flag. Playwright's
-[`connectOverCDP`](https://playwright.dev/docs/api/class-browsertype#browser-type-connect-over-cdp)
-attaches to it, and the script finds the
-page whose URL starts with `https://web.whatsapp.com`.
+with that flag. The port's `/json/list` endpoint lists the open pages, and the script
+connects to the WebSocket of the page whose URL starts with `https://web.whatsapp.com`.
+
+I first attached with Playwright's
+[`connectOverCDP`](https://playwright.dev/docs/api/class-browsertype#browser-type-connect-over-cdp).
+On the laptop, which has Windows set to dark mode, WhatsApp switched to its light theme
+every time the sync connected and went back to dark when it disconnected. The sync ran
+every minute, so the app flickered between the two all day. With Playwright 1.47.2
+attached, `matchMedia('(prefers-color-scheme: dark)').matches` returned `false` inside the
+page, and after `page.emulateMedia({ colorScheme: null })` it returned `true`. The script
+only ever calls `Runtime.evaluate`, so I dropped Playwright and wrote the CDP messages
+myself over the WebSocket that Node 22 and later have built in. Over that connection the
+page reports dark, and the app stays dark.
 
 ## Reading chats and messages
 
@@ -81,13 +93,21 @@ whatsapp-web.js
 [reads the same collections](https://github.com/pedroslopez/whatsapp-web.js/blob/38eb45b2759450cc6fccb6a7a3f2cbc3bdb87db2/src/util/Injected/Utils.js):
 
 ```js
-import { chromium } from 'playwright-core';
+const pages = await (await fetch('http://127.0.0.1:9229/json/list')).json();
+const wa = pages.find(t => t.type === 'page' && t.url.startsWith('https://web.whatsapp.com'));
+const ws = new WebSocket(wa.webSocketDebuggerUrl);
+await new Promise(r => { ws.onopen = r; });
 
-const browser = await chromium.connectOverCDP('http://127.0.0.1:9229');
-const page = browser.contexts().flatMap(c => c.pages())
-  .find(p => p.url().startsWith('https://web.whatsapp.com'));
+let n = 0;
+const waiting = new Map();
+ws.onmessage = e => { const m = JSON.parse(e.data); waiting.get(m.id)?.(m); };
+const evaluate = fn => new Promise(r => {
+  waiting.set(++n, r);
+  ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate',
+    params: { expression: `(${fn})()`, awaitPromise: true, returnByValue: true } }));
+});
 
-const { chats, msgs } = await page.evaluate(() => {
+const res = await evaluate(() => {
   const C = window.require('WAWebCollections');
   return {
     chats: C.Chat.getModelsArray().map(c => ({ jid: c.id._serialized, name: c.formattedTitle })),
@@ -97,7 +117,8 @@ const { chats, msgs } = await page.evaluate(() => {
     })),
   };
 });
-await browser.close();  // disconnects; the app keeps running
+const { chats, msgs } = res.result.result.value;
+ws.close();  // disconnects; the app keeps running
 ```
 
 `m.t` is a Unix timestamp in seconds. `m.type` is a string here (`chat`, `image`, `ptt`
@@ -174,6 +195,47 @@ Some of these calls are awaited, which is why `then` returns `undefined`. Withou
 The script downloads at most 15 files a run, newest first, skips anything over 25 MB, and
 gives up on a file after three failed attempts.
 
+## Sending a text or a file
+
+On 1 December the laptop's user asked to send WhatsApp messages from his phone, PDFs from
+Google Drive included, without sitting at the laptop. The send tool takes a recipient and
+a text file, and without `--send` it only prints who the message would go to and what it
+says. It accepts only a chat that already exists in the app, matched by phone number, chat
+name or id, so a typo in a number can't start a conversation with a stranger.
+
+A text is one call into the app's `WAWebSendTextMsgChatAction` module:
+
+```js
+const C = window.require('WAWebCollections');
+await window.require('WAWebSendTextMsgChatAction').sendTextMsgToChat(C.Chat.get(jid), text, {});
+```
+
+For a file, the tool clicks through the app's interface, Attach and then Document, which
+opens the chat on the laptop's screen while it sends. Clicking Document opens the Windows
+file picker, a native window that CDP can't type into. Before the click the tool sends
+[`Page.setInterceptFileChooserDialog`](https://chromedevtools.github.io/devtools-protocol/tot/Page/#method-setInterceptFileChooserDialog),
+and Chromium then raises a `Page.fileChooserOpened` event instead of showing the picker.
+The event carries the node id of the file input, and
+[`DOM.setFileInputFiles`](https://chromedevtools.github.io/devtools-protocol/tot/DOM/#method-setFileInputFiles)
+gives that input a path on disk.
+
+My first click on Document produced no event within 5 seconds. Chromium opens a file
+picker only in response to a user gesture, and a `click()` run through `Runtime.evaluate`
+is not one. `Runtime.evaluate` takes a `userGesture` parameter, and with it set to `true`
+the event arrived on the next try.
+
+The file then opens in WhatsApp's preview with a caption box. The tool types the caption
+with `Input.insertText`, checks that the chat on screen is still the one it opened, and
+clicks the button labelled "Send 1 selected". It refuses to start if a preview or dialog is
+already open, so it never sends a file someone at the laptop had half prepared. After any
+send it waits for the new message's `ack` to reach 1, one tick, which means WhatsApp's
+server has it: up to 20 seconds for a text and 120 seconds for a file. On 1 December a test
+PDF with a two-line caption reached my personal number with two ticks.
+
+The Mac app has no debugging port. On my Mac the same tool sends through WhatsApp Web in
+a separate Chrome profile started with `--remote-debugging-port=9230`, which is a linked
+device of its own.
+
 ## The encrypted store
 
 The debugging port also opens the app's IndexedDB from inside the page, where the
@@ -199,9 +261,8 @@ app passes to HKDF.
 ## Security
 
 Anything that can reach 127.0.0.1:9229 can run code inside WhatsApp with the same power
-this script has, including sending messages as you. On 1 December I tried it in the test
-VM. One call to `sendTextMsgToChat` from the app's `WAWebSendTextMsgChatAction` module sent
-a text from the work account to my personal number, and the app marked it sent. The port
+these scripts have. The send tool above is that power with checks added, and malware
+would leave the checks out and send as you to anyone. The port
 listens only on localhost, and `--remote-allow-origins` limits which web pages may open a
 DevTools connection, but malware already running on the machine would not need a web page. I would only run this
 on a machine that runs nothing else, under an account nobody else uses. The registry value
@@ -211,6 +272,12 @@ also drive Teams through the port Teams held.
 ## Keeping it running
 
 The registry value must be in place before WhatsApp starts, so the setup script adds
-WhatsApp to startup after setting it. The laptop must not
-sleep, and WhatsApp must stay linked to the phone. If it is logged out, the script fails
-on the next run with "WhatsApp has no chats loaded".
+WhatsApp to startup after setting it. A scheduled task runs every minute and at logon, and
+starts WhatsApp again if it is not running. The registry value applies to every start, so
+the reopened app has its port too. On 1 December I killed WhatsApp on the laptop, and the
+task had it back with the port open in about 23 seconds.
+
+The laptop must not sleep. The setup script turns off sleep and hibernate on battery and on
+the charger, makes closing the lid do nothing, and turns off power saving for the Wi-Fi
+adapter and USB. WhatsApp must also stay linked to the phone. If it is logged out, the
+script fails on the next run with "WhatsApp has no chats loaded".
