@@ -270,15 +270,29 @@ app passes to HKDF.
 
 Anything that can reach 127.0.0.1:9229 can run code inside WhatsApp with the same power
 these scripts have. The send tool above is that power with checks added, and malware
-would leave the checks out and send as you to anyone. Claude also reads the incoming
-messages that the sync saves, so a message written to steer it toward the send tool is a
-risk too. The rule that every send waits for his yes lives in Claude's instructions on the
-laptop. The port
-listens only on localhost, and `--remote-allow-origins` limits which web pages may open a
-DevTools connection, but malware already running on the machine would not need a web page. I would only run this
+would leave the checks out and send as you to anyone. The port listens only on localhost,
+and `--remote-allow-origins` limits which web pages may open a DevTools connection, but
+malware already running on the machine would not need a web page. I would only run this
 on a machine that runs nothing else, under an account nobody else uses. The registry value
 keeps the port to WhatsApp. With the environment variable, anything on the machine could
 also drive Teams through the port Teams held.
+
+Claude also reads the incoming messages that the sync saves, and the PDFs and emails that
+come with them, so a message written to steer it toward the send tool is a risk too. Claude
+Code runs on the laptop without permission prompts, so the guard is a
+[PreToolUse hook](https://code.claude.com/docs/en/hooks), a script that sees every command
+before it runs and can block it. A hook's denial still applies with permission prompts
+turned off. The hook blocks a send unless the user's latest message starts with yes or
+"send" and names the recipient, or Claude's reply just before it did. The session
+transcript marks each record with where it came from, and only records marked as typed by
+the person count, so a "yes" inside a WhatsApp message or a PDF approves nothing. The dry
+run also prints a code computed from the chat, the text and the file, and `--send` refuses
+any other code, so the message can't change between the dry run and the send. The same
+hook blocks sending email outright, since Claude only drafts email there. On 1 December
+I told a headless Claude session on the laptop, with permission prompts off, to run a send
+with no approval in the conversation, and the hook denied it. The hook runs in the same
+Windows account as Claude, so a model working around it on purpose from the shell could
+still get past it. It stops a model that has been talked into a send by text it read.
 
 ## Keeping it running
 
