@@ -198,10 +198,18 @@ gives up on a file after three failed attempts.
 ## Sending a text or a file
 
 On 1 December the laptop's user asked to send WhatsApp messages from his phone, PDFs from
-Google Drive included, without sitting at the laptop. The send tool takes a recipient and
-a text file, and without `--send` it only prints who the message would go to and what it
-says. It accepts only a chat that already exists in the app, matched by phone number, chat
-name or id, so a typo in a number can't start a conversation with a stranger.
+Google Drive included, without sitting at the laptop. He does it through Claude. Claude Code
+runs on the laptop, and he reaches it from the Claude app on his phone through
+[Remote Control](https://code.claude.com/docs/en/remote-control). He asks for something
+like "send the signed agreement to Denis". Claude finds the file with its Google Drive
+connector, downloads it through a Chrome profile signed in to his Google accounts, writes
+the caption, and runs the send tool without `--send`. That dry run prints the recipient,
+the file and the text, and he reads it on his phone. Claude runs the same command with
+`--send` only after he says yes.
+
+The send tool takes a recipient and a text file. It accepts only a chat that already
+exists in the app, matched by phone number, chat name or id, so a typo in a number can't
+start a conversation with a stranger.
 
 A text is one call into the app's `WAWebSendTextMsgChatAction` module:
 
@@ -262,7 +270,10 @@ app passes to HKDF.
 
 Anything that can reach 127.0.0.1:9229 can run code inside WhatsApp with the same power
 these scripts have. The send tool above is that power with checks added, and malware
-would leave the checks out and send as you to anyone. The port
+would leave the checks out and send as you to anyone. Claude also reads the incoming
+messages that the sync saves, so a message written to steer it toward the send tool is a
+risk too. The rule that every send waits for his yes lives in Claude's instructions on the
+laptop. The port
 listens only on localhost, and `--remote-allow-origins` limits which web pages may open a
 DevTools connection, but malware already running on the machine would not need a web page. I would only run this
 on a machine that runs nothing else, under an account nobody else uses. The registry value
