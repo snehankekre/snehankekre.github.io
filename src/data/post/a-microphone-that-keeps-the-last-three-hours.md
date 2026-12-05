@@ -16,6 +16,8 @@ and overwrites anything older. Nothing becomes text until I ask for a stretch of
 the last two minutes, and then whisper transcribes that stretch on the laptop. It is a
 60-line shell script, a 111-line Swift menu-bar app, ffmpeg and whisper.cpp.
 
+![A terminal. ear.sh on starts the recorder. say speaks "Can you pick me up from the airport on Friday at six forty? My flight is G A four zero eight." through the laptop speaker. ear.sh peek 1 prints "Can you pick me up from the airport on Friday at 6:40? My flight is GA408."](/posts/a-microphone-that-keeps-the-last-three-hours/ear-peek.gif)
+
 The microphone is on the whole time, so the people around me know about it, and macOS
 shows an orange dot in the menu bar while it records.
 
@@ -85,6 +87,8 @@ and turns into a waveform while whisper runs. Its menu shows the output of `ear.
 items to grab the last 5, 15, 30 or 60 minutes, on and off, and a link to the folder. The
 code is an `NSStatusItem`, a 10-second timer that checks the PID with `kill(pid, 0)`, and
 `Process` calls to the shell script.
+
+![The ear icon in the macOS menu bar with its menu open. The first line reads "ear: on since Sat Dec 5 19:42:47 2026, 11 chunk(s) of 5 min buffered", followed by Grab last 5, 15, 30 and 60 min, Turn off (deletes buffer), Open meetings folder, and Quit icon (recording keeps running).](/posts/a-microphone-that-keeps-the-last-three-hours/menu.png)
 
 It has to be an `.app` bundle with `NSMicrophoneUsageDescription` in its `Info.plist`,
 built with `swiftc` and signed ad hoc. macOS gives microphone access to the app that
