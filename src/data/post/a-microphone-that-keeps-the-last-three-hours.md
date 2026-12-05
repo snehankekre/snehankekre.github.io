@@ -1,26 +1,25 @@
 ---
 title: My Mac keeps the last three hours of audio and transcribes only what I ask for
 publishDate: 2026-12-05
-excerpt: "I record conversations with a phone app and forget to press record about as often as I remember. So my laptop now records all the time into a three-hour ring buffer, built from one ffmpeg command, and nothing becomes text until I ask. 60 lines of shell, a 111-line menu-bar app, and one ffmpeg flag that took me a while to find."
+excerpt: "I kept forgetting to press record on my phone, so I made my Mac record all the time into a three-hour ring buffer and transcribe only the stretch I ask for. One ffmpeg command, a 60-line shell script, a 111-line menu-bar app and whisper.cpp."
 image: '~/assets/images/og-a-microphone-that-keeps-the-last-three-hours.png'
 draft: false
 ---
 
-I record conversations with a recorder app on my phone. Afterwards I upload the file,
-download it to my laptop, and run it through whisper. That part works. The part
-that fails is me, at the start, remembering to press record. The conversations I most
-want a transcript of are the ones that turn important halfway through, when it's too late.
+I used to record conversations with a recorder app on my phone. Afterwards I uploaded the
+file, downloaded it to my laptop and ran it through whisper. The step I kept getting wrong
+was the first one. I forgot to press record, and usually in the conversations I later
+wanted a transcript of most.
 
-So my Mac now records all the time. It keeps the last three hours in five-minute chunks
-and throws away anything older. Nothing turns into text until I ask for it, and asking
-for "the last two minutes" gives me what someone just said, word for word. The whole thing
-is a 60-line shell script, a 111-line Swift menu-bar app, ffmpeg and whisper.cpp.
+So I made my Mac record all the time. It keeps the last three hours in five-minute chunks
+and overwrites anything older. Nothing becomes text until I ask for a stretch of it, like
+the last two minutes, and then whisper transcribes that stretch on the laptop. It is a
+60-line shell script, a 111-line Swift menu-bar app, ffmpeg and whisper.cpp.
 
-This is a microphone that is always on, so the people around me know about it. macOS
-tells them too, with an orange dot in the menu bar that I tried and failed to get rid of.
-More on that below.
+The microphone is on the whole time, so the people around me know about it, and macOS
+shows an orange dot in the menu bar while it records.
 
-## The buffer is one ffmpeg command
+## The buffer
 
 ```sh
 ffmpeg -nostdin -f avfoundation -i ":default" -ac 1 -ar 16000 \
@@ -30,45 +29,26 @@ ffmpeg -nostdin -f avfoundation -i ":default" -ac 1 -ar 16000 \
   "$DIR/chunk%02d.opus"
 ```
 
-`-f avfoundation -i ":default"` reads whatever macOS considers the current microphone.
-The audio goes out as 16 kHz mono Opus at 16 kbps, which is plenty for speech and is
-what whisper wants anyway.
+`-i ":default"` records from whatever macOS has set as the input device. The audio is
+saved as 16 kHz mono Opus at 16 kbps. whisper.cpp only takes 16 kHz audio, so recording at
+a higher rate would only use more disk.
 
-The segment muxer cuts the stream into files of 300 seconds each, named `chunk00.opus`,
-`chunk01.opus` and so on. `-segment_wrap 36` makes the counter go back to 00 after 35, so
-the 37th chunk overwrites the first. 36 chunks of five minutes is three hours. The ring
-buffer has no cleanup code, no cron job and no `find -mmin +180 -delete`. ffmpeg
-overwrites the oldest file on its own.
+The segment muxer starts a new file every 300 seconds, `chunk00.opus`, `chunk01.opus` and
+so on, and `-segment_wrap 36` sends the counter back to 00 after 35. The 37th chunk
+overwrites the first, and 36 chunks of five minutes make three hours. ffmpeg does the
+deleting, so the script has no cleanup step.
 
-The script starts this with `nohup` and writes the PID to a file. `ear.sh off` kills it
-and deletes every chunk, so turning it off also forgets.
+`-segment_format_options flush_packets=1` makes ffmpeg write each packet to disk as it
+arrives. Without it the chunk being recorded stayed at 0 bytes for its first stretch, and
+that chunk holds the most recent audio.
 
-## The chunk that stayed empty
+The script starts ffmpeg with `nohup` and writes its PID to a file. `ear.sh off` kills it
+and deletes every chunk.
 
-My first test recorded for 17 seconds and then tried to transcribe it. The live chunk
-was 0 bytes. ffmpeg was running and using CPU, and the file was empty.
+## Transcribing
 
-At 16 kbps, 17 seconds is about 34 KB, and ffmpeg's output buffer holds 32 KB, so I
-assumed it was buffering and added `-flush_packets 1`. I restarted, spoke for a few
-seconds, and the file was still 0 bytes.
-
-The segment muxer opens a separate inner muxer for each chunk file. `-flush_packets 1`
-on the command line sets the option on the outer segment muxer, and the Ogg muxer
-writing the actual file never sees it. Options for the inner muxer go through
-`-segment_format_options`:
-
-```sh
--segment_format_options flush_packets=1
-```
-
-With that, the same test produced an 8,795-byte file within a few seconds. The most
-recent stretch of audio is the one I usually want, and it is always in the chunk ffmpeg
-is still writing, so without the flag the last few seconds before I asked were never in
-a transcript.
-
-## Getting text out
-
-Getting the last N minutes out takes two ffmpeg calls and one whisper call.
+To get the last N minutes, the script picks the newest chunks, joins them, trims the
+result and hands it to whisper.
 
 ```sh
 ls -tr "$DIR"/chunk*.opus | tail -n $((min / 5 + 2)) \
@@ -79,67 +59,68 @@ whisper-cli -m ggml-large-v3-turbo.bin --vad -vm ggml-silero-v5.1.2.bin \
   -l auto -otxt -of "$out-transcript" -f "$tmp/cut.wav"
 ```
 
-The chunks are sorted by modification time with `ls -tr`. Sorting by name stops working
-the moment the counter wraps, because `chunk00.opus` is then the newest file. The script takes enough chunks to cover N minutes plus one on each side,
-joins them with the concat demuxer, and `-sseof -N*60` keeps only the last N minutes of
-the joined file. Then whisper.cpp transcribes it with the large-v3-turbo model and the
-Silero voice-activity model, which skips the silence. Without voice detection, whisper
-tends to invent text for long quiet stretches, and an always-on recording is mostly
-quiet stretches.
+`ls -tr` sorts the chunks by modification time. Once the counter wraps, `chunk00.opus` is
+the newest file, and sorting by name would put it first. The script takes enough chunks to
+cover N minutes plus one on each side, joins them with the concat demuxer, and `-sseof`
+keeps the last N minutes of the joined file. whisper.cpp then runs the large-v3-turbo
+model with the Silero voice-activity model, which skips silence. Without voice detection
+whisper tends to invent text for long quiet stretches, and most of an always-on recording
+is quiet.
 
-There are two ways to ask. `ear.sh 60 trip-planning` saves the audio and transcript under
-a name. `ear.sh peek 2` transcribes the last two minutes, prints the text, and saves
-nothing. Peek is for the question someone asked me thirty seconds ago. I don't want a
-file for each of those.
+`ear.sh 60 trip-planning` saves the audio and the transcript under a name. `ear.sh peek 2`
+prints a transcript of the last two minutes and saves nothing. I use peek when someone has
+just asked me something and I want their exact words.
 
-The transcript has no speaker labels. Whisper writes the words and nothing about who
-said them, so in a two-minute peek with three people talking I find the question I'm
-after by its content.
+The first long grab was a 25-minute phone call on speaker. It spanned six chunks, whisper
+took 26 seconds, and I couldn't find the chunk boundaries anywhere in the transcript.
 
-Whisper also picks one language from the first 30 seconds of the clip. In a conversation
-that switches languages, the other language can come out garbled.
+The transcript has no speaker labels, so with three people talking I find the line I want
+by what it says. whisper also picks one language from the first 30 seconds of a clip, and
+in a conversation that switches languages the second one can come out garbled.
 
-## A menu-bar icon, and the orange dot
+## Menu-bar icon
 
-The Swift app puts an ear next to the clock: filled when recording, faded when off, and
-a waveform while whisper runs. The menu has the status line from `ear.sh status`, "Grab
-last 5 / 15 / 30 / 60 min", on and off, and a link to the folder. It's an
-`NSStatusItem`, a 10-second timer that checks whether the PID in the file is alive with
-`kill(pid, 0)`, and `Process` calls to the same shell script.
+The Swift app puts an ear in the menu bar. It is filled while recording, faded when off,
+and turns into a waveform while whisper runs. Its menu shows the output of `ear.sh status`,
+items to grab the last 5, 15, 30 or 60 minutes, on and off, and a link to the folder. The
+code is an `NSStatusItem`, a 10-second timer that checks the PID with `kill(pid, 0)`, and
+`Process` calls to the shell script.
 
-It needs to be a real `.app` bundle, built with `swiftc` and signed ad hoc, with an
-`Info.plist` that has `NSMicrophoneUsageDescription`. macOS charges microphone access to
-the app that started the process, so ffmpeg launched from my terminal uses the
-terminal's permission, and ffmpeg launched from the menu-bar app needs the app to have
-its own. I ran `say "checking the ear app microphone"` with the app-started recorder
-running, and the chunk peaked at -6.1 dB, so it was picking up sound.
+It has to be an `.app` bundle with `NSMicrophoneUsageDescription` in its `Info.plist`,
+built with `swiftc` and signed ad hoc. macOS gives microphone access to the app that
+started the process. ffmpeg started from my terminal used the terminal's permission, and
+ffmpeg started from the menu bar needed the app to have its own. To check it, I ran
+`say "checking the ear app microphone"` next to the laptop, and that chunk peaked at
+-6.1 dB.
 
-When I saw the orange microphone dot sitting there all day, my first idea was to swap it
-for something nicer. You can't. Control Center draws it, System Integrity Protection
-protects it, and the only route is turning SIP off. I left it alone, and I'm glad. It's
-the one signal that tells the person next to me the microphone is on, and nothing I write
-can turn it off. My ear sits right next to it.
+## The orange dot
 
-## What it costs to run
+I wanted to replace the orange microphone indicator with my ear. Control Center draws it
+and System Integrity Protection covers it, so the only way is to turn SIP off, and I
+didn't. After a few seconds the indicator shrinks from an orange microphone to a small
+orange dot next to the Control Center icon, and the dot stays as long as ffmpeg has the
+microphone open.
 
-I measured on an M3 Max, with the recorder running for 109 seconds.
+## Cost
+
+I measured on an M3 Max, first with the recorder running for 109 seconds.
 
 | What | Measured |
 |---|---|
 | CPU | 6.07 s over 109 s, about 5.6% of one core (16 cores in the machine) |
 | Memory | 29 MB resident |
 | Disk | 165,153 bytes in 109 s, about 5.4 MB an hour, so the full buffer is around 16 MB |
-| Transcribing | a 38-second clip took 1.45 s and peaked at 2.0 GB resident |
+| Transcribing 38 s | 1.45 s, 2.0 GB resident at peak |
+| Transcribing 25 min | 26 s |
 
-The disk rate is below the 7.2 MB an hour that 16 kbps works out to. libopus runs
-variable bitrate by default, and my guess is that a quiet room costs less. The
-large-v3-turbo model file is 1.6 GB, and it only loads when I ask for a transcript.
+The disk rate is below the 7.2 MB an hour that 16 kbps works out to. libopus runs variable
+bitrate by default, and my guess is that a quiet room costs less. The large-v3-turbo model
+file is 1.6 GB and only loads when I ask for a transcript.
 
-## What I haven't tested yet
+## Not tested yet
 
-The longest grab so far is two minutes, inside a single chunk. Joining chunks across the
-five-minute boundaries, and the first overwrite after three hours, are the next things to
-check, on the first long grab. When the laptop sleeps, the recording has a gap, and the
-script will join the audio on either side of it as if no time passed. I also haven't
-checked whether the recorder survives me quitting the terminal that started it. If it
-dies, the menu-bar icon fades and I turn it back on.
+The recorder hasn't run for three hours yet, so I haven't seen the first overwrite. I
+haven't tested sleep either. If ffmpeg keeps running through it, the script will join the
+audio on both sides of the gap as if no time passed. I also don't know whether the
+recorder survives quitting the terminal that started it. If it dies, the menu-bar ear
+fades and I turn it back on.
