@@ -7,14 +7,14 @@ draft: false
 ---
 
 I record conversations with a recorder app on my phone. Afterwards I upload the file,
-download it to my laptop, and hand it to Claude to transcribe. That part works. The part
+download it to my laptop, and run it through whisper. That part works. The part
 that fails is me, at the start, remembering to press record. The conversations I most
 want a transcript of are the ones that turn important halfway through, when it's too late.
 
 So my Mac now records all the time. It keeps the last three hours in five-minute chunks
-and throws away anything older. Nothing turns into text until I ask for it, and when I
-ask, I say it in plain words: "what did he just ask me?" The whole thing is a 60-line
-shell script, a 111-line Swift menu-bar app, ffmpeg and whisper.cpp.
+and throws away anything older. Nothing turns into text until I ask for it, and asking
+for "the last two minutes" gives me what someone just said, word for word. The whole thing
+is a 60-line shell script, a 111-line Swift menu-bar app, ffmpeg and whisper.cpp.
 
 This is a microphone that is always on, so the people around me know about it. macOS
 tells them too, with an orange dot in the menu bar that I tried and failed to get rid of.
@@ -92,18 +92,9 @@ a name. `ear.sh peek 2` transcribes the last two minutes, prints the text, and s
 nothing. Peek is for the question someone asked me thirty seconds ago. I don't want a
 file for each of those.
 
-## Asking in plain words
-
-I don't type `ear.sh peek 2`. I'd forget it exists. I talk to Claude Code in voice mode
-and say "what did he just ask me, can you look that up?" Claude runs peek, reads the
-transcript, finds the question, and answers on screen with the answer in the first line.
-
-My spoken request ends up in the recording too, right after the question it refers to,
-so the transcript marks its own spot.
-
 The transcript has no speaker labels. Whisper writes the words and nothing about who
-said them, so "what did he just ask" works only when the content makes the question
-obvious. Naming the topic ("his question about the flights") fixes most cases.
+said them, so in a two-minute peek with three people talking I find the question I'm
+after by its content.
 
 Whisper also picks one language from the first 30 seconds of the clip. In a conversation
 that switches languages, the other language can come out garbled.
@@ -143,9 +134,6 @@ I measured on an M3 Max, with the recorder running for 109 seconds.
 The disk rate is below the 7.2 MB an hour that 16 kbps works out to. libopus runs
 variable bitrate by default, and my guess is that a quiet room costs less. The
 large-v3-turbo model file is 1.6 GB, and it only loads when I ask for a transcript.
-
-Recording costs no tokens. Each peek costs roughly 200 tokens per minute of speech for
-Claude to read.
 
 ## What I haven't tested yet
 
