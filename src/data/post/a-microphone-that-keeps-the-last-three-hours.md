@@ -1,7 +1,7 @@
 ---
 title: My Mac keeps the last three hours of audio and transcribes only what I ask for
 publishDate: 2026-12-05
-excerpt: "I kept forgetting to press record on my phone, so I made my Mac record all the time into a three-hour ring buffer and transcribe only the stretch I ask for. One ffmpeg command, a 60-line shell script, a 111-line menu-bar app and whisper.cpp."
+excerpt: "I kept forgetting to press record on my phone, so I made my Mac record all the time into a three-hour ring buffer and transcribe only the stretch I ask for. One ffmpeg command, a 60-line shell script, a 112-line menu-bar app and whisper.cpp."
 image: '~/assets/images/og-a-microphone-that-keeps-the-last-three-hours.png'
 draft: false
 ---
@@ -14,12 +14,21 @@ wanted a transcript of most.
 So I made my Mac record all the time. It keeps the last three hours in five-minute chunks
 and overwrites anything older. Nothing becomes text until I ask for a stretch of it, like
 the last two minutes, and then whisper transcribes that stretch on the laptop. It is a
-60-line shell script, a 111-line Swift menu-bar app, ffmpeg and whisper.cpp.
+60-line shell script, a 112-line Swift menu-bar app, ffmpeg and whisper.cpp, and the code
+is at [github.com/snehankekre/ear](https://github.com/snehankekre/ear).
 
 ![A terminal. ear.sh on starts the recorder. say speaks "Can you pick me up from the airport on Friday at six forty? My flight is G A four zero eight." through the laptop speaker. ear.sh peek 1 prints "Can you pick me up from the airport on Friday at 6:40? My flight is GA408."](/posts/a-microphone-that-keeps-the-last-three-hours/ear-peek.gif)
 
 The microphone is on the whole time, so the people around me know about it, and macOS
 shows an orange dot in the menu bar while it records.
+
+Tools that record everything already exist. [Screenpipe](https://github.com/screenpipe/screenpipe)
+records the screen and audio around the clock and transcribes all of it into a local SQLite
+database. Rewind did the same on the Mac until Meta bought its parent company, Limitless,
+and [recording stopped on 19 December 2025](https://9to5mac.com/2025/12/05/rewind-limitless-meta-acquisition/).
+Both keep a searchable transcript of everything. Ear keeps three hours of audio and no text
+until I ask for a stretch, so a conversation nobody asked about is gone three hours later.
+It has no index and no search either, so it can't tell me what we decided last Tuesday.
 
 ## The buffer
 
@@ -27,7 +36,7 @@ shows an orange dot in the menu bar while it records.
 ffmpeg -nostdin -f avfoundation -i ":default" -ac 1 -ar 16000 \
   -c:a libopus -b:a 16k \
   -f segment -segment_time 300 -segment_wrap 36 -reset_timestamps 1 \
-  -segment_format_options flush_packets=1 \
+  -segment_format_options flush_packets=1:page_duration=200000 \
   "$DIR/chunk%02d.opus"
 ```
 
@@ -40,9 +49,11 @@ so on, and `-segment_wrap 36` sends the counter back to 00 after 35. The 37th ch
 overwrites the first, and 36 chunks of five minutes make three hours. ffmpeg does the
 deleting, so the script has no cleanup step.
 
-`-segment_format_options flush_packets=1` makes ffmpeg write each packet to disk as it
-arrives. Without it the chunk being recorded stayed at 0 bytes for its first stretch, and
-that chunk holds the most recent audio.
+`-segment_format_options` passes two options to the Ogg writer for each chunk.
+`flush_packets=1` writes each packet to disk as it arrives, and `page_duration=200000` cuts
+Ogg pages at 200 ms instead of the default second. Without them the chunk being recorded
+stayed at 0 bytes for its first stretch, and that chunk holds the most recent audio. With
+them a peek run straight after someone stops talking misses about the last half second.
 
 The script starts ffmpeg with `nohup` and writes its PID to a file. `ear.sh off` kills it
 and deletes every chunk.
@@ -54,7 +65,7 @@ result and hands it to whisper.
 
 ```sh
 ls -tr "$DIR"/chunk*.opus | tail -n $((min / 5 + 2)) \
-  | sed "s|^|file '$PWD/|; s|\$|'|" > "$tmp/list"
+  | sed "s|^|file '|; s|\$|'|" > "$tmp/list"
 ffmpeg -f concat -safe 0 -i "$tmp/list" -ar 16000 -ac 1 "$tmp/all.wav"
 ffmpeg -sseof -$((min * 60)) -i "$tmp/all.wav" "$tmp/cut.wav"
 whisper-cli -m ggml-large-v3-turbo.bin --vad -vm ggml-silero-v5.1.2.bin \
