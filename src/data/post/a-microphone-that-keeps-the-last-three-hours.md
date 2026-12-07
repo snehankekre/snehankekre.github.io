@@ -1,7 +1,7 @@
 ---
 title: My Mac keeps the last three hours of audio and transcribes only what I ask for
 publishDate: 2026-12-05
-excerpt: "I kept forgetting to press record on my phone, so I made my Mac record all the time into a three-hour ring buffer and transcribe only the stretch I ask for. One ffmpeg command, a 60-line shell script, a 112-line menu-bar app and whisper.cpp."
+excerpt: "I kept forgetting to press record on my phone, so I made my Mac record all the time into a three-hour ring buffer and transcribe only the stretch I ask for. One ffmpeg command, a 62-line shell script, a 112-line menu-bar app and whisper.cpp."
 image: '~/assets/images/og-a-microphone-that-keeps-the-last-three-hours.png'
 draft: false
 ---
@@ -14,7 +14,7 @@ wanted a transcript of most.
 So I made my Mac record all the time. It keeps the last three hours in five-minute chunks
 and overwrites anything older. Nothing becomes text until I ask for a stretch of it, like
 the last two minutes, and then whisper transcribes that stretch on the laptop. It is a
-60-line shell script, a 112-line Swift menu-bar app, ffmpeg and whisper.cpp, and the code
+62-line shell script, a 112-line Swift menu-bar app, ffmpeg and whisper.cpp, and the code
 is at [github.com/snehankekre/ear](https://github.com/snehankekre/ear).
 
 ![A terminal. ear.sh on starts the recorder. say speaks "Can you pick me up from the airport on Friday at six forty? My flight is G A four zero eight." through the laptop speaker. ear.sh peek 1 prints "Can you pick me up from the airport on Friday at 6:40? My flight is GA408."](/posts/a-microphone-that-keeps-the-last-three-hours/ear-peek.gif)
@@ -68,8 +68,10 @@ ls -tr "$DIR"/chunk*.opus | tail -n $((min / 5 + 2)) \
   | sed "s|^|file '|; s|\$|'|" > "$tmp/list"
 ffmpeg -f concat -safe 0 -i "$tmp/list" -ar 16000 -ac 1 "$tmp/all.wav"
 ffmpeg -sseof -$((min * 60)) -i "$tmp/all.wav" "$tmp/cut.wav"
+ffmpeg -i "$tmp/cut.wav" \
+  -af "highpass=f=80,afftdn=nf=-25,dynaudnorm=f=150:g=15:p=0.9:m=20" "$tmp/boost.wav"
 whisper-cli -m ggml-large-v3-turbo.bin --vad -vm ggml-silero-v5.1.2.bin \
-  -l auto -otxt -of "$out-transcript" -f "$tmp/cut.wav"
+  -l auto -otxt -of "$out-transcript" -f "$tmp/boost.wav"
 ```
 
 `ls -tr` sorts the chunks by modification time. Once the counter wraps, `chunk00.opus` is
@@ -79,6 +81,15 @@ keeps the last N minutes of the joined file. whisper.cpp then runs the large-v3-
 model with the Silero voice-activity model, which skips silence. Without voice detection
 whisper tends to invent text for long quiet stretches, and most of an always-on recording
 is quiet.
+
+Voices from across the room reach the laptop much quieter than the voice next to it, and
+the voice-activity model skipped some of them as silence. So before whisper, the script
+runs the clip through three ffmpeg filters. `highpass` cuts rumble below 80 Hz, `afftdn`
+removes steady background noise, and `dynaudnorm` raises quiet stretches without pushing
+loud ones into clipping. On the same 10 minutes of a three-person conversation, whisper
+wrote 178 words from the raw clip and 298 from the filtered one. The filtered transcript
+also has more filler and more misheard half-sentences, so some of the extra words are
+noise. The saved audio stays unfiltered.
 
 `ear.sh 60 trip-planning` saves the audio and the transcript under a name. `ear.sh peek 2`
 prints a transcript of the last two minutes and saves nothing. I use peek when someone has
