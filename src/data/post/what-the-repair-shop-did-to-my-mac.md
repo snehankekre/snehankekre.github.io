@@ -1,6 +1,6 @@
 ---
 title: The repair shop asked for an admin account on my Mac, so I checked what they did with it
-publishDate: 2026-12-12
+publishDate: 2026-12-11
 excerpt: "A shop in Bali replaced my MacBook Pro's cracked screen and asked me to create an administrator account for diagnostics. I wrote a check that runs at the counter in 34 seconds. The account had been used for a diagnostics app and a display firmware flasher, and nothing in my account had been touched. The scripts are at github.com/snehankekre/repair-audit."
 image: '~/assets/images/og-what-the-repair-shop-did-to-my-mac.png'
 draft: false
