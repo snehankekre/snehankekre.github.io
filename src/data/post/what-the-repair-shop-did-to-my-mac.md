@@ -29,24 +29,27 @@ at the counter and could still ask.
 
 Most of what I wanted is in the unified log: logins, `sudo` commands, privacy permission
 grants, disks mounted. The way to read it is `log show`, and how long that takes depends on the
-predicate. I timed both kinds over the 25 hours the shop had the Mac:
+predicate. I timed a narrow query and a broad one over the 25 hours the shop had the Mac:
 
 | Query | Time | Lines |
 |---|---|---|
 | `log show --predicate 'process == "sudo"'` | 2.5&nbsp;s | 5 |
 | the same query against a `log collect` archive | 1.3&nbsp;s | 5 |
-| one broad sweep with `--info`: loginwindow, sudo, sshd, TCC, diskarbitrationd, installd, sharingd, kernel, and `eventMessage CONTAINS "LaunchServices: Launching"` | 214&nbsp;s | 959,973 |
+| one broad sweep with `--info` over nine sources | 214&nbsp;s | 959,973 |
 
-The narrow query is fast because I already knew to ask about `sudo`. At the counter I did not
+The nine sources in the sweep were loginwindow, sudo, sshd, TCC, diskarbitrationd, installd,
+sharingd, the kernel, and any message containing `LaunchServices: Launching`. The narrow query is fast because I already knew to ask about `sudo`. At the counter I did not
 know what to ask, and the broad sweep that answers "what happened?" takes three and a half
 minutes.
 
 So the check I ran at pickup never parses the log. Every check reads a small file or a SQLite
-database directly, and all of them run in parallel: the account records, `last`, the shop
-account's shell and Safari history, the quarantine database that records every download, the
-installer receipts, the launch agent and daemon folders, `profiles`, and file timestamps in my
-home folder. Several of those databases are Core Data stores, which count seconds from
-1 January 2001, so every query adds 978307200 to get Unix time:
+database directly, and all of them run in parallel. They read the account records, `last`,
+the shop account's shell and Safari history, the quarantine database that records every
+download, the installer receipts, the launch agent and daemon folders, `profiles`, and file
+timestamps in my home folder.
+
+Several of those databases are Core Data stores, which count seconds from 1 January 2001, so
+every query adds 978307200 to get Unix time:
 
 ```sh
 sqlite3 -readonly /Users/test/Library/Safari/History.db \
@@ -54,14 +57,14 @@ sqlite3 -readonly /Users/test/Library/Safari/History.db \
    from history_visits v join history_items i on i.id = v.history_item"
 ```
 
-In its first second the script also starts
+In its first second the script also starts `log collect` in the background:
 
 ```sh
 log collect --start "2026-12-10 09:00:00" --output system_logs.logarchive
 ```
 
-in the background. That copies the raw log into the output folder without parsing it, 792 MB on
-the day, so the narrow questions can be asked of the archive afterwards, even once macOS has
+That copies the raw log into the output folder without parsing it. It came to 792 MB on the
+day. With the archive on disk, the narrow questions can be asked later, even once macOS has
 rotated the original.
 
 The check finished in 34 seconds.
@@ -78,12 +81,12 @@ question better than anything else in the output.
 
 ![Terminal output of the test account's zsh history. A script at /Volumes/CMMV/TCON_Flasher/tcon_flasher_av.sh is run several times with --fuse and then --fuse --vendor LG, a binary tcon_av is run with query and diag, and ioreg is queried twice for the display's Panel_ID.](/posts/what-the-repair-shop-did-to-my-mac/term-shell.png)
 
-`tcon_flasher_av.sh --fuse --vendor LG`, run from a USB volume called `CMMV`, followed by two
-`ioreg` queries for `Panel_ID`. TCON is the timing controller on the display panel. As far as
-I can tell from the names, they were programming the controller on the replacement LG panel
-so the Mac would accept it, and then checking which panel ID the Mac reported. That is display
-work, and it needs a shell on the machine. It also explains "calibration" better than
-calibration does.
+The shop ran a script called `tcon_flasher_av.sh` from a USB volume called `CMMV`, several
+times, ending with `--fuse --vendor LG`, and then queried `ioreg` twice for `Panel_ID`. TCON
+is the timing controller on the display panel. As far as I can tell from the names, they were
+programming the controller on the replacement LG panel so the Mac would accept it, and then
+checking which panel ID the Mac reported. That is display work, and it needs a shell on the
+machine.
 
 Did the flasher get root? The log archive answered that afterwards in about a second. The
 `test` account invoked `sudo` five times between 17:00 and 17:11, and every line looks like this:
@@ -94,16 +97,8 @@ sudo[1178]: test : a password is required ; TTY=ttys000 ; PWD=/Users/test ; USER
 
 That is a non-interactive check for passwordless sudo, the kind a script runs before deciding how
 to proceed, and it failed each time. No other `sudo` command appears in the window, so whatever
-the flasher did, it did as an ordinary user. The disk mounts tell the rest: an external volume
-appeared at 10:49, three minutes after the internal volumes settled, which fits a USB stick
-carrying `/Volumes/CMMV`.
-
-One thing in the account record did not add up at first. Its file under
-`/var/db/dslocal/nodes/Default/users/` was born at 17:33, but the account's home folder had
-existed since 10:40, minutes after I handed the Mac over. The record file must have been
-rewritten that afternoon, so its birth time was the last write and not the account's creation.
-The released script reads the `creationTime` field in `accountPolicyData` instead, and falls back
-to the home folder's birth time.
+the flasher did, it did as an ordinary user. The log also shows an external volume mounted at
+10:49, which fits a USB stick carrying `/Volumes/CMMV`.
 
 The other thing the account had done was install software. One launch daemon was new since
 drop-off.
@@ -117,9 +112,9 @@ CPU and GPU stress tests at maximum fan speed. A helper that drives the fans nee
 installing a helper needs an admin account. That was the "diagnostics".
 
 There were no configuration profiles, so no MDM. Remote Login was off and screen sharing was
-not loaded. `/etc/hosts` and `/etc/sudoers` were unchanged. And in my account, nothing:
-none of the files under `.ssh`, my Keychains, Documents, Desktop or my browser profiles had
-been changed or read between drop-off and pickup. The most recent read time on any of them
+not loaded. `/etc/hosts` and `/etc/sudoers` were unchanged. In my account, none of the
+files under `.ssh`, my Keychains, Documents, Desktop or my browser profiles had been changed
+or read between drop-off and pickup. The most recent read time on any of them
 was 09:46 on the 10th, which was me, pushing my work to GitHub before I left home.
 
 ## The shop's reports
@@ -145,9 +140,9 @@ The SD card was their card reader tester, and they sent two photos of it.
 
 The last question was whether the parts that came back were the parts that went in. I
 compared the serial, model, chip, memory, SSD model and Bluetooth chip against the values
-the machine had reported before the repair, and they all matched. The battery is the useful
-one: it had 391 cycles and 92% capacity before and 391 cycles and 92% after. A new battery
-starts near zero.
+the machine had reported before the repair, and they all matched. The battery is the
+most telling of them. It had 391 cycles and 92% capacity before and 391 cycles and 92% after,
+and a new battery starts near zero cycles.
 
 ![The MacBook Pro open on the shop's bench with the bottom case removed, showing the fans, logic board and battery cells.](/posts/what-the-repair-shop-did-to-my-mac/opened.jpg)
 
@@ -173,7 +168,13 @@ shell scripts with no dependencies beyond macOS:
   writes one file per check with the exact command on its first line, and prints a summary.
 - `proof.sh` prints raw evidence, command by command, for when you need to show the staff.
 
-Things it cannot do: a login or a file timestamp proves access and says nothing about copying.
+The account's record file under `/var/db/dslocal/nodes/Default/users/` has a birth time, and it
+is wrong. On my Mac it said 17:33, while the `test` home folder had existed since 10:40, because
+macOS rewrites that file when the account changes. check.sh reads the `creationTime` field in
+`accountPolicyData` instead, and falls back to the home folder's birth time.
+
+There are things it cannot do. A login or a file timestamp proves access and says nothing
+about copying.
 APFS updates access times lazily, so read times are a floor. The unified log keeps most
 entries for days, so the check has to run at pickup. And a shop with root that wanted to hide
 its tracks could.
@@ -181,5 +182,6 @@ its tracks could.
 The repo also has `known-tools.tsv`, a list of the helpers and daemons repair shops install.
 It has one line so far, CheckMyMac's fan helper. When check.sh finds something new in the
 launch daemon folders it prints `KNOWN` with a description and a removal command if the
-identifier is on the list, and `LOOK` if it is not. Every line someone adds turns somebody
-else's `LOOK` into a `KNOWN`.
+identifier is on the list, and `LOOK` if it is not.
+[CONTRIBUTING.md](https://github.com/snehankekre/repair-audit/blob/main/CONTRIBUTING.md) says
+what a new line needs.

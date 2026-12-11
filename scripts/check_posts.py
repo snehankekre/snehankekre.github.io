@@ -44,6 +44,55 @@ def unquote(v: str) -> str:
     return v
 
 
+# Voice rules a regex can catch. Epigrams and fragments still need a reader.
+BANNED = (r"leverag\w*|seamless\w*|robust|delve\w*|journey|ecosystem|thrilled|passionate|"
+          r"compelling|actionable|insights?|utiliz\w*|it's worth noting|importantly")
+PROSE_RULES = [
+    # A colon that introduces a clause (pronoun start or a verb before the full stop) is an
+    # em dash in disguise. A colon introducing a list, a quote or a code block passes.
+    (re.compile(r":\s+(?!\")(?:(?:it|they|i|we|he|she|this|that|there|none|nothing)\b|"
+                r"[^.:;\"]*?\b(?:is|are|was|were|had|has|have|does|did|can|could|will|would|"
+                r"shows|showed|proves|means|said)\b)"), "explanatory colon"),
+    (re.compile(r";\s"), "semicolon"),
+    (re.compile(rf"\b(?:{BANNED})\b", re.I), "stock word"),
+    (re.compile(r"\bnot\b[^.;]{1,50},? but\b"), "not X but Y"),
+    (re.compile(r", not (?:a |an |the )?\w+[.,]"), "Y, not X"),
+]
+
+
+def paragraphs(body: str):
+    """Yield (first line number in body, joined text) for prose paragraphs only."""
+    cur: list[str] = []
+    start = 0
+    fence = False
+    for n, line in enumerate(body.splitlines(), 1):
+        s = line.strip()
+        if s.startswith("```"):
+            fence = not fence
+        elif not fence and s and s[0] not in "|#<!>":
+            if not cur:
+                start = n
+            cur.append(s)
+            continue
+        if cur:
+            yield start, " ".join(cur)
+            cur = []
+    if cur:
+        yield start, " ".join(cur)
+
+
+def prose_problems(path: Path, body: str, offset: int) -> list[str]:
+    out = []
+    for n, para in paragraphs(body):
+        para = re.sub(r"`[^`]*`", "CODE", para)
+        para = re.sub(r"\]\([^)]*\)", "]", para)
+        for rx, name in PROSE_RULES:
+            for m in rx.finditer(para):
+                snippet = para[max(0, m.start() - 30) : m.end() + 20]
+                out.append(f"{path.name}:{n + offset}: {name}: ...{snippet}...")
+    return out
+
+
 def check(path: Path) -> list[str]:
     text = path.read_text(encoding="utf-8")
     fm, body = split_frontmatter(text)
@@ -57,6 +106,8 @@ def check(path: Path) -> list[str]:
     for n, line in enumerate(text.splitlines(), 1):
         if "—" in line:
             problems.append(f"{path.name}:{n}: em dash")
+
+    problems.extend(prose_problems(path, body, text.count("\n") - body.count("\n")))
 
     if draft == "true":
         return problems  # the rest only matters once it ships
