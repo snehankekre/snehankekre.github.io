@@ -20,8 +20,8 @@ IndexedDB, Chromium's LevelDB-backed browser database, under
 `LocalCache\EBWebView\Default\IndexedDB` in its package folder. After the first sync it was
 18 MB. Chat names and ids were readable in those files. I searched them for 8 messages I
 knew had arrived between 18:00 and 18:53 that day, as UTF-8 and as UTF-16, and found none.
-LevelDB can compress its blocks, but the chat names came through readable in the same
-files. The app encrypts the message text before it stores it, with a key it keeps in the
+LevelDB can compress its blocks, but compression doesn't explain it, because the chat
+names in the same files were readable. The app encrypts the message text before it stores it, with a key it keeps in the
 same folder ([details below](#the-encrypted-store)).
 
 The running app holds the decrypted messages in memory, and the script reads them from
@@ -133,8 +133,7 @@ had no `_serialized` property, which is why the id comes from `toString()`.
 The app holds only recent messages in memory. Shortly after a fresh start on 30 November
 it held 278 messages across 156 chats. For 130 of those chats it had loaded one message or
 none, usually the last one shown in the chat list, and the most it had for any chat was
-53. The Mac app's database for the same account has over 10,000 message rows. One read is
-never the whole history. The
+53. The Mac app's database for the same account has over 10,000 message rows. The
 script keeps every message it has ever seen in a JSON store and writes its CSV output from
 that store, so the history only grows. Each chat and message gets an integer id the first
 time it appears, which keeps the output in the same shape as on the Mac, where ids come
@@ -145,7 +144,8 @@ messages into memory, and the next run sees them for the first time. With ids ha
 in first-seen order they looked new, and a search for one name produced alerts for 22
 messages from weeks earlier. Now a message that turns up for the first time with a
 timestamp more than ten minutes older than the newest message in the store gets a negative
-id. It fills in history without crossing the watermark that decides what counts as new.
+id. The sync counts a message as new when its id is higher than the last id it reported,
+so a negative id goes into the history without raising an alert.
 
 ## Detecting a lost connection
 
@@ -236,8 +236,8 @@ The file then opens in WhatsApp's preview with a caption box. The tool types the
 with `Input.insertText`, checks that the chat on screen is still the one it opened, and
 clicks the button labelled "Send 1 selected". It refuses to start if a preview or dialog is
 already open, so it never sends a file someone at the laptop had half prepared. After any
-send it waits for the new message's `ack` to reach 1, one tick, which means WhatsApp's
-server has it: up to 20 seconds for a text and 120 seconds for a file. On 1 December a test
+send it waits for the new message's `ack` to reach 1, which is one tick and means WhatsApp's
+server has it. It waits up to 20 seconds for a text and 120 seconds for a file. On 1 December a test
 PDF with a two-line caption reached my personal number with two ticks.
 
 The Mac app has no debugging port. On my Mac the same tool sends through WhatsApp Web in
@@ -256,8 +256,8 @@ All 10,383 ciphertexts were multiples of 16 bytes. That fits AES-CBC with paddin
 app ships a `WACryptoAesCbc` module, but I haven't confirmed the cipher.
 
 Every row had key id 1. The key lives in a second database, `wawc_db_enc`, whose `keys`
-store held a single Web Crypto `CryptoKey`: an HKDF base key, marked non-extractable, with
-an expiry in September 2028. The non-extractable flag only stops page scripts from
+store held a single Web Crypto `CryptoKey`. It was an HKDF base key, marked non-extractable,
+with an expiry in September 2028. The non-extractable flag only stops page scripts from
 exporting the key. When Chromium stores a `CryptoKey` in IndexedDB, its serializer
 [writes the key's raw bytes](https://chromium.googlesource.com/chromium/src/+/a259ceb6d9caef1ddbcc43f1a633a9939bdf0771/third_party/blink/renderer/bindings/modules/v8/serialization/v8_script_value_serializer_for_modules.cc#645) whatever the flag says,
 and both databases live in the same folder,
@@ -269,8 +269,8 @@ app passes to HKDF.
 ## Security
 
 Anything that can reach 127.0.0.1:9229 can run code inside WhatsApp with the same power
-these scripts have. The send tool above is that power with checks added, and malware
-would leave the checks out and send as you to anyone. The port listens only on localhost,
+these scripts have. Malware on the machine could send messages as you to anyone, with none
+of the checks the send tool has. The port listens only on localhost,
 and `--remote-allow-origins` limits which web pages may open a DevTools connection, but
 malware already running on the machine would not need a web page. I would only run this
 on a machine that runs nothing else, under an account nobody else uses. The registry value
@@ -283,7 +283,7 @@ Code runs on the laptop without permission prompts, so the guard is a
 [PreToolUse hook](https://code.claude.com/docs/en/hooks), a script that sees every command
 before it runs and can block it. A hook's denial still applies with permission prompts
 turned off. The hook blocks a send unless the user's latest message starts with yes or
-"send" and names the recipient, or Claude's reply just before it did. The session
+"send", and the recipient is named in that message or in Claude's reply just before it. The session
 transcript marks each record with where it came from, and only records marked as typed by
 the person count, so a "yes" inside a WhatsApp message or a PDF approves nothing. The dry
 run also prints a code computed from the chat, the text and the file, and `--send` refuses
