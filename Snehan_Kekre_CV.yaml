@@ -11,31 +11,31 @@ cv:
       username: snehankekre
   sections:
     summary:
-      - Developer relations, documentation, and developer education leader with 8 years in
-        open-source and AI developer tooling. Part of Streamlit's founding DevRel team (acquired
-        by Snowflake for $800M); grew from sole technical writer to Technical Product Manager of
-        the Streamlit open-source library (40k+ GitHub stars, 1M+ monthly active developers, 90%
-        of the Fortune 50), ranking among its top-10 all-time contributors and shipping production
-        Python and TypeScript. Previously Coursera's first-ever project instructor, with 40+
-        hands-on courses and 290K+ enrollments. Builds documentation platforms, communities, and
-        curricula that turn new users into experts. Now runs owner relations at a Bali property developer on an AI agent
-        platform he designed and deployed.
+      - Product and developer-tools leader with 8 years in open-source and AI developer tooling.
+        Part of Streamlit's founding DevRel team (acquired by Snowflake for $800M); grew from sole
+        technical writer to Technical Product Manager of the Streamlit open-source library (40k+
+        GitHub stars, 1M+ monthly active developers, 90% of the Fortune 50), ranking among its
+        top-10 all-time contributors. Led
+        documentation for an AI agent platform at AstroBee, and now designs and runs a production
+        AI agent system of 70+ tools for a property developer in Bali. Previously Coursera's
+        first-ever project instructor, with 40+ hands-on courses and 290K+ enrollments.
     skills:
       - label: Writing & documentation
         details: technical writing, docs-as-code, information architecture, API reference,
-          tutorials and guides, Markdown, MDX, Next.js, Sphinx, style guides, SEO
+          tutorials, MDX, Next.js, SEO
       - label: Code
         details: Python, TypeScript, React, Streamlit, Git, GitHub, Jupyter, pandas, scikit-learn,
           TensorFlow, Keras
       - label: DevRel & community
-        details: community forums, Discord, Slack, GitHub support, conference talks, webinars,
-          video, curriculum design, creator programs
+        details: community forums, Discord, Slack, conference talks, video, curriculum
+          design, creator programs
       - label: Product
         details: roadmaps, product specs, prototyping, user research, telemetry and analytics,
           go-to-market, competitive analysis
       - label: AI
-        details: GenAI product features, LLM-assisted authoring and coding workflows, documentation
-          for AI agent platforms
+        details: production AI agent systems (tool integrations, scheduled agents, human-approval
+          gates), OCR and document parsing, speech transcription, GenAI product features,
+          LLM-assisted authoring and coding, documentation for AI agent platforms
     experience:
       - company: Mirah Investment & Development (real estate developer, Bali)
         position: Owner Relations Manager
@@ -43,21 +43,20 @@ cv:
         start_date: 2026-10
         end_date: present
         highlights:
-          - Owns owner relations for 682 sold units across ten resort and residential developments
-            in Bali and Lombok, from handover through rental-pool operations, for an international
-            investor base writing in English, Russian, and Indonesian.
-          - Negotiated payment agreements covering IDR 3.4B (about USD 200K) of overdue purchase
-            payments, with IDR 1.8B of late-payment penalties waived only on payment.
-          - "Designed and deployed an AI agent platform of 70+ tools: WhatsApp, email, Google Drive
-            and Sheets sync, OCR and contract parsing for scanned agreements, meeting transcription
-            with speaker labels, and Russian and Indonesian translation, kept current by 7
-            scheduled jobs. Its owner index covers 1,000+ units and 500+ owners, built from 36,000+
-            Drive files and 5,900+ email threads."
-          - Built a P0-P4 request queue with service-level targets and weekly KPIs. From 26 Oct to
-            12 Dec 2026, 506 owner requests got a median first reply of 11 minutes, and 95% of
-            December's were answered inside target.
-          - Deployed the platform for the head of the hospitality division on his Windows laptop,
-            where he uses it for budgeting, payroll, and contract review.
+          - "Designed, built, and run a production AI agent platform of 70+ tools for the owner
+            relations function: WhatsApp, email, Google Drive and Sheets integrations, OCR and
+            contract parsing for scanned agreements, meeting transcription with speaker labels,
+            and Russian and Indonesian translation, orchestrated by 7 scheduled jobs."
+          - Agents triage every request into a P0-P4 queue against service-level targets and draft
+            replies behind a verification gate that blocks unsourced figures and requires human
+            approval to send. 506 owner requests from 26 Oct to 12 Dec 2026 got an 11-minute
+            median first reply, with 95% of December's inside target.
+          - Built an owner knowledge base covering 1,000+ units and 500+ owners from 36,000+ Drive
+            files and 5,900+ email threads.
+          - Deployed the platform for the head of the hospitality division on Windows, where he
+            uses it for budgeting, payroll, and contract review.
+          - Own relations for 682 sold units across ten developments; negotiated payment agreements
+            on IDR 3.4B (about USD 200K) of overdue purchase payments.
 
       - company: AstroBee
         position: Head of Documentation
@@ -93,14 +92,10 @@ cv:
             highlighting, and theme-aware maps; top-10 all-time
             [contributor](https://github.com/streamlit/streamlit/graphs/contributors?from=2021-04-01&to=2024-10-31&type=c)
             with dozens of [merged PRs](https://github.com/streamlit/streamlit/pulls?q=is%3Apr+author%3Asnehankekre+is%3Amerged).
-          - Defined Streamlit's long-term strategy and roadmap with fellow PMs and leadership,
-            translating it into detailed requirements, wireframes, and prototypes.
-          - Partnered with marketing on go-to-market planning across pricing, packaging,
-            positioning, competitive analysis, and sales enablement.
-          - Drove user research (interviews, surveys, usability studies) and turned insights into
-            shipped product solutions.
-          - Represented Streamlit publicly, speaking at live events, appearing in videos, and
-            writing blog posts.
+          - Defined Streamlit's long-term strategy and roadmap with fellow PMs and leadership, and
+            represented Streamlit publicly in talks, videos, and blog posts.
+          - Ran user research (interviews, surveys, usability studies) and go-to-market planning
+            with marketing across pricing, packaging, positioning, and sales enablement.
 
       - company: Snowflake
         position: Product Manager - Streamlit Documentation
@@ -115,8 +110,6 @@ cv:
           - Managed a team of technical writers and content strategists while owning the platform
             engineering; defined metrics and built telemetry data apps to track the impact of
             content and engineering work.
-          - Set the strategy for scaling docs with the product (features, components, Snowflake
-            integration) and for meeting users beyond the site, in-product and while coding.
 
       - company: Streamlit
         position: Developer Advocate
@@ -133,8 +126,6 @@ cv:
             serving as the bridge between our users and the product and engineering teams.
           - Led development of a new documentation platform (with design and engineering) on
             Next.js, MDX, and Netlify, migrating all content off Sphinx and ReadTheDocs.
-          - Designed Streamlit's education program, enabling adoption across classrooms, boot camps,
-            and internships.
           - Built internal Streamlit apps and profiled telemetry to surface product and leadership
             insights; one app tracking cloud costs identified ~$100k in savings.
 
@@ -148,21 +139,8 @@ cv:
             the platform; built curricula, instructional content, and video for 40+ Guided
             Projects on machine learning, deep learning, and data visualization, reaching 290K+
             enrollments.
-          - Taught Plotly/Seaborn, scikit-learn, H2O AutoML, TensorFlow/Keras (NLP and computer
-            vision), BERT, TensorFlow Serving, feature engineering, and ML pipelines, supporting
-            thousands of learners in the discussion forums.
-          - Co-authored instructor onboarding docs and designed assessments for deeplearning.ai's
-            TensorFlow - Data and Deployment Specialization.
-
-      - company: Coursera
-        position: Skills Consultant
-        location: Remote, India
-        start_date: 2020-10
-        end_date: 2021-04
-        highlights:
-          - Built a 100%-accurate skill-to-content source of truth powering Coursera's Skills
-            Graph, auditing 400 courses against the skills taxonomy to ensure dataset quality for
-            downstream ML needs.
+          - "Co-authored instructor onboarding docs and designed assessments for deeplearning.ai's
+            TensorFlow: Data and Deployment Specialization."
 
       - company: Rhyme.com (Acquired by Coursera)
         position: Machine Learning Instructor
