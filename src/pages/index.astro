@@ -22,10 +22,10 @@ const ME_LINKS = [LINKEDIN, GITHUB, COURSERA, INSTAGRAM];
 const relMe = (href: string | null) => (href && ME_LINKS.includes(href) ? 'me noopener' : 'noopener');
 
 const metadata = {
-  title: 'Snehan Kekre · docs, devrel & diving',
+  title: 'Snehan Kekre · devtools, ai agents & diving',
   ignoreTitleTemplate: true,
   description:
-    'Snehan Kekre leads docs, developer relations, and developer education for open-source developer tools (Streamlit, AstroBee). Also a diver.',
+    'Snehan Kekre builds developer tools and AI agent systems. Former Streamlit (Snowflake) technical PM and docs lead, Head of Docs at AstroBee. Also a diver.',
 };
 
 // JSON-LD Person structured data: helps search engines tie this site to me as an entity.
@@ -35,7 +35,7 @@ const personSchema = {
   name: 'Snehan Kekre',
   url: SITE,
   image: `${SITE}/og.png`,
-  jobTitle: 'Developer Relations & Documentation Leader',
+  jobTitle: 'Product & Developer Tools Leader',
   description:
     'Leads documentation, developer relations, and developer education for open-source developer tools. Built and ran Streamlit docs and community; Head of Documentation at AstroBee.',
   alumniOf: { '@type': 'CollegeOrUniversity', name: 'Minerva University' },
@@ -50,6 +50,7 @@ const personSchema = {
     'Open Source',
     'Python',
     'Streamlit',
+    'AI Agents',
   ],
   sameAs: [LINKEDIN, GITHUB, COURSERA, INSTAGRAM],
 };
@@ -100,6 +101,14 @@ const work = [
 ];
 
 const projects = [
+  {
+    name: 'ai agents for owner relations',
+    blurb: 'A private production system of 70+ tools: WhatsApp and email sync, OCR and contract parsing, meeting transcription, Russian and Indonesian translation, and a draft gate that blocks unsourced figures. Median first reply to owners is 11 minutes.',
+    href: null,
+    link: null,
+    href2: null,
+    link2: null,
+  },
   {
     name: 'docs.astrobee.ai',
     blurb: 'Docs for an AI agent platform, built from scratch: every guide, demo, and asset the team pitched with.',
@@ -309,8 +318,8 @@ const dives = [
       <!-- intro -->
       <section class="intro">
         <h1 class="name">snehan&nbsp;kekre</h1>
-        <p class="tag">docs<span class="dot">·</span>devrel<span class="dot">·</span>diver</p>
-        <p class="now"><span class="kbd">NOW</span> &rarr; Looking to run docs, devrel, or dev-ed next. Otherwise underwater.</p>
+        <p class="tag">devtools<span class="dot">·</span>ai agents<span class="dot">·</span>diver</p>
+        <p class="now"><span class="kbd">NOW</span> &rarr; Building AI agents that run a property developer's owner relations in Bali. Otherwise underwater.</p>
         <p class="hr" id="hr" hidden>
           <span class="hr-heart" aria-hidden="true">&hearts;</span>
           <span class="hr-bpm">--</span> bpm
@@ -347,10 +356,12 @@ const dives = [
           <span class="hr-note"><a href="/posts/hr">live, via Garmin</a></span>
         </p>
         <p class="lede">
-          I build and run the docs, community, and education around open-source developer tools.
-          Second DevRel hire at <strong>Streamlit</strong> (1M+ monthly active devs), I grew from
-          sole technical writer to leading its docs team and product-managing the open-source
-          library, then built AstroBee's documentation from scratch as Head of Docs.
+          I've spent eight years on developer tools, across docs, community, product and code. At
+          <strong>Streamlit</strong> (1M+ monthly active devs) I went from second DevRel hire and
+          sole technical writer to leading the docs team and product-managing the open-source
+          library, as one of its top-10 contributors. I then built AstroBee's documentation from
+          scratch as Head of Docs. Now I design and run a production AI agent system of 70+ tools
+          for a property developer in Bali.
         </p>
         <p class="links">
           <a href={`mailto:${EMAIL}`} rel="me">email</a>
@@ -364,20 +375,22 @@ const dives = [
       <section id="about" class="block">
         <h2 class="label">// what i do</h2>
         <ul class="tags">
-          <li>developer relations</li>
+          <li>developer tools &amp; product</li>
+          <li>ai agent systems</li>
           <li>technical writing &amp; docs</li>
+          <li>developer relations</li>
           <li>developer education</li>
-          <li>technical product management</li>
-          <li>community support</li>
           <li>python &amp; js/ts</li>
         </ul>
         <p class="about-body">
-          The part I love most is the space between a community and the people building for it:
-          running the forum, reading what users trip on, and turning it into fixes, features, and
-          better docs. I've done that at every altitude: answering threads myself, leading a team
-          of writers and content strategists, and setting the roadmap for the library. When
-          something needs a tool I haven't touched, I go learn it, and I'll write the guide, ship
-          the fix, or record the video, whatever gets a developer unstuck.
+          I want to know how a system works before I write about it or build on it. At Streamlit I
+          read what users tripped on in the forum and turned it into fixes, features and better
+          docs, from answering threads myself to setting the library's roadmap. On my own time I
+          decode the bytes my dive computer keeps to itself, and try to prove my reading wrong
+          before I publish it. At my current job the work lived in WhatsApp chats, inboxes, scanned
+          contracts and meetings, so I built agents that read all of it, put every owner request in
+          one queue against a reply-time target, and check every figure in a draft against its
+          source before anything goes out.
         </p>
       </section>
 
