@@ -1,8 +1,8 @@
 cv:
   name: Snehan Kekre
   email: snehan.minerva@gmail.com
-  phone: tel:+91-938-041-30-12
-  location: India
+  phone: tel:+62-851-9041-8084
+  location: Bali, Indonesia (UTC+8)
   website: https://snehankekre.com
   social_networks:
     - network: LinkedIn
@@ -18,7 +18,8 @@ cv:
         of the Fortune 50), ranking among its top-10 all-time contributors and shipping production
         Python and TypeScript. Previously Coursera's first-ever project instructor, with 40+
         hands-on courses and 290K+ enrollments. Builds documentation platforms, communities, and
-        curricula that turn new users into experts.
+        curricula that turn new users into experts. Now runs owner relations at a Bali property developer on an AI agent
+        platform he designed and deployed.
     skills:
       - label: Writing & documentation
         details: technical writing, docs-as-code, information architecture, API reference,
@@ -36,6 +37,28 @@ cv:
         details: GenAI product features, LLM-assisted authoring and coding workflows, documentation
           for AI agent platforms
     experience:
+      - company: Mirah Investment & Development (real estate developer, Bali)
+        position: Owner Relations Manager
+        location: Bali, Indonesia
+        start_date: 2026-10
+        end_date: present
+        highlights:
+          - Owns owner relations for 682 sold units across ten resort and residential developments
+            in Bali and Lombok, from handover through rental-pool operations, for an international
+            investor base writing in English, Russian, and Indonesian.
+          - Negotiated payment agreements covering IDR 3.4B (about USD 200K) of overdue purchase
+            payments, with IDR 1.8B of late-payment penalties waived only on payment.
+          - "Designed and deployed an AI agent platform of 70+ tools: WhatsApp, email, Google Drive
+            and Sheets sync, OCR and contract parsing for scanned agreements, meeting transcription
+            with speaker labels, and Russian and Indonesian translation, kept current by 7
+            scheduled jobs. Its owner index covers 1,000+ units and 500+ owners, built from 36,000+
+            Drive files and 5,900+ email threads."
+          - Built a P0-P4 request queue with service-level targets and weekly KPIs. From 26 Oct to
+            12 Dec 2026, 506 owner requests got a median first reply of 11 minutes, and 95% of
+            December's were answered inside target.
+          - Deployed the platform for the head of the hospitality division on his Windows laptop,
+            where he uses it for budgeting, payroll, and contract review.
+
       - company: AstroBee
         position: Head of Documentation
         location: Remote, India
