@@ -42,12 +42,12 @@ image: '~/assets/images/og-biznet-dns-interception.png'
 </style>
 
 On the evening of 17 December 2026 the internet at my house in Bali stopped working. The
-Wi-Fi was up and the fibre was up, but nothing would load. Mullvad worked, and so did a
+Wi-Fi was up and the fibre was up, but nothing would load. [Mullvad](https://mullvad.net/) worked, and so did a
 WireGuard tunnel to a VPS I rent, which told me the line was fine and something about DNS
 was broken.
 
 Fixing it took an hour. Working out why took the rest of the night, and the answer is
-bigger than my router. Biznet, my ISP and a major home broadband provider in Indonesia, answers plain DNS
+bigger than my router. [Biznet](https://www.biznetnetworks.com/en/) ([AS17451](https://bgp.he.net/AS17451)), my ISP and a major home broadband provider in Indonesia, answers plain DNS
 queries on UDP port 53 itself, whichever server they are addressed to. From my line I sent
 them to 20 different destinations: Google's 8.8.8.8, Cloudflare's 1.1.1.1, AdGuard, a root
 server, a Fastly web server, and an address reserved for documentation that exists nowhere
@@ -79,14 +79,13 @@ which tells you in a few seconds whether your ISP does this.
 Before your browser can open `vimeo.com` it asks a resolver for the site's IP address. The
 question is a small packet, usually sent over UDP to port 53, and it goes to whichever
 resolver your device is configured to use. That choice belongs to you. People pick
-resolvers for speed, for privacy, or for filtering. I used AdGuard DNS (94.140.14.14),
+resolvers for speed, for privacy, or for filtering. I used [AdGuard DNS](https://adguard-dns.io/) (94.140.14.14),
 which answers 0.0.0.0 for advertising and tracking domains so they never load.
 
 Plain DNS is unencrypted and unauthenticated. The reply is trusted because it comes back
 from the address you asked, on the port you asked, with the ID you sent. Anything on the
 path can read the question, and anything on the path that can forge a source address can
-answer it. DNS-over-TLS (DoT, port 853), DNS-over-HTTPS (DoH, port 443) and DNS-over-QUIC
-(DoQ) wrap the question in TLS so that only the resolver can read or answer it.
+answer it. DNS-over-TLS (DoT, port 853, [RFC 7858](https://www.rfc-editor.org/rfc/rfc7858)), DNS-over-HTTPS (DoH, port 443, [RFC 8484](https://www.rfc-editor.org/rfc/rfc8484)) and DNS-over-QUIC (DoQ, [RFC 9250](https://www.rfc-editor.org/rfc/rfc9250)) wrap the question in TLS so that only the resolver can read or answer it.
 
 Biznet's interceptor works by forging that source address. The diagram shows the
 difference for one lookup.
@@ -129,8 +128,7 @@ difference for one lookup.
 
 ### DNS filtering in Indonesia
 
-Indonesian ISPs block sites on lists maintained by the communications ministry (Kominfo,
-now Komdigi). Community trackers of Indonesian ISPs, such as the
+Indonesian ISPs block sites on lists maintained by the communications ministry (Kominfo, now [Komdigi](https://www.komdigi.go.id/)). Community trackers of Indonesian ISPs, such as the
 [bebasid KominFudge table](https://github.com/bebasid/KominFudge/blob/main/README.en.md),
 report that the ministry has pushed home ISPs to redirect port 53 since 2015, and a
 [net4people thread](https://github.com/net4people/bbs/issues/319) from December 2023
@@ -147,7 +145,7 @@ Its side effects are set out in Finding 7.
 Everything ran on 17 December 2026 from one Biznet Home fibre line in Denpasar: an Asus
 RT-AX52 router (firmware 3.0.0.4.388_34314) behind Biznet's ONT, with no IPv6. The tools
 were a MacBook with `dig` 9.10.6, `curl` and `tcpdump`, plus small Python scripts using
-dnspython 2.7.0 and aioquic 1.9.3. My public address appears as 112.78.x.x throughout.
+[dnspython](https://github.com/rthalley/dnspython) 2.7.0 and [aioquic](https://github.com/aiortc/aioquic) 1.9.3. My public address appears as 112.78.x.x throughout.
 
 The core method is a comparison. The same query goes out over UDP port 53, which is what
 gets intercepted, and over TCP port 53 or DNS-over-TLS, which reach the real server. Where
@@ -159,7 +157,7 @@ numbered, T01 to T37, with its exact command, timestamp and raw output.
 
 ## How I found it
 
-The Asus runs `dnsmasq` for the house and forwarded every lookup to `stubby`, which sent it
+The Asus runs [`dnsmasq`](https://thekelleys.org.uk/dnsmasq/doc.html) for the house and forwarded every lookup to [`stubby`](https://github.com/getdnsapi/stubby), which sent it
 to AdGuard over DoT in Strict mode. Strict mode means stubby never falls back to plain DNS,
 so if TLS to AdGuard fails, every lookup in the house fails with it.
 
@@ -189,8 +187,7 @@ whatever answered me was not AdGuard.
 
 ## Finding 1: plain DNS to any routed address gets a Biznet answer
 
-So I sent DNS queries to addresses that should not answer them. a.root-servers.net is an
-authoritative server for the root zone. It never offers recursion, so it never sets the `ra`
+So I sent DNS queries to addresses that should not answer them. [a.root-servers.net](https://root-servers.org/) is an authoritative server for the root zone. It never offers recursion, so it never sets the `ra`
 (recursion available) flag, and it answers a question about `example.com` with a referral
 to the `.com` servers. Over UDP from my house it did something else:
 
@@ -210,7 +207,7 @@ server returned what it always returns, a referral to the 13 `.com` servers.
 The same happened for 20 public destinations, including web servers that run no DNS
 service at all (Fastly 151.101.1.140, Apple 17.253.144.10, GitHub 140.82.112.3, Akamai,
 Microsoft), the `.com` registry's a.gtld-servers.net, Google's authoritative
-ns1.google.com, and 192.0.2.1, which RFC 5737 reserves for documentation. Every UDP answer
+ns1.google.com, and 192.0.2.1, which [RFC 5737](https://www.rfc-editor.org/rfc/rfc5737) reserves for documentation. Every UDP answer
 carried `ra`, and every answer carried the same TTL, which fell by about a second per
 second as I moved from one address to the next (3600, 3599, 3595 ... 3570 across 25
 seconds). Twenty unrelated servers do not share a cache countdown. One cache was answering
@@ -220,7 +217,7 @@ out.
 
 ## Finding 2: the resolver names itself
 
-DNS servers will often say what they are if you ask a CHAOS-class question. Sent over UDP
+DNS servers will often say what they are if you ask a CHAOS-class question ([RFC 4892](https://www.rfc-editor.org/rfc/rfc4892)). Sent over UDP
 to 1.1.1.1:
 
 ```
@@ -230,7 +227,7 @@ $ dig +short CH TXT hostname.bind @1.1.1.1
 "dns-btv-redirect"
 ```
 
-Cloudflare does not run unbound, and over TCP the same address answers as Cloudflare:
+Cloudflare does not run [unbound](https://nlnetlabs.nl/projects/unbound/about/), and over TCP the same address answers as Cloudflare:
 
 ```
 $ dig +tcp +short CH TXT id.server @1.1.1.1
@@ -400,10 +397,10 @@ whose reverse names run from `dns-cache1b` to `dns-cache1j` and from `dns-cache2
 name was resolved in full four times, from four addresses, in the same second, and one
 AAAA query produced hits from five.
 
-The query that leaves Biznet is not the query I sent. I attached an EDNS Client Subnet of
+The query that leaves Biznet is not the query I sent. I attached an [EDNS Client Subnet](https://www.rfc-editor.org/rfc/rfc7871) of
 1.2.3.0/24, an NSID request, a cookie and an unknown option 65001. The authoritative server
 received none of them. Every query from the interceptor arrives with the CD and DO flags
-and a 1232-byte buffer, walks the name one label at a time (QNAME minimisation), and keeps
+and a 1232-byte buffer, walks the name one label at a time ([QNAME minimisation](https://www.rfc-editor.org/rfc/rfc9156)), and keeps
 whatever letter case I typed. That is stock unbound behaviour.
 
 The clearest result came from addressing the authoritative server itself:
@@ -434,8 +431,7 @@ record all of it.
 
 Biznet's resolver gives its name to anyone who asks, which means it shows up in public
 data. [RIPE Atlas](https://atlas.ripe.net/) is a network of thousands of small measurement
-probes hosted by volunteers, many on home connections. Every probe runs built-in
-measurements, and one of them,
+probes hosted by volunteers, many on home connections. Every probe runs [built-in measurements](https://atlas.ripe.net/docs/built-in-measurements/), and one of them,
 [measurement 10301](https://atlas.ripe.net/api/v2/measurements/10301/), sends a UDP
 `hostname.bind` query to K-root every four minutes. A genuine answer names a K-root
 instance, such as `ns1.id-jog.k.ripe.net` in Yogyakarta, and never has `ra` set. The
@@ -624,9 +620,9 @@ Narrowing January 2025 down to every four-minute result gives the switch-on:
 
 | Probe | Area | First intercepted answer, 21 Jan 2025 (WIB) |
 |---|---|---|
-| 1002497 | Depok | 09:17:24 |
-| 23473 | Jakarta | 10:07:22 |
-| 33512 | Jakarta | 10:11:36 |
+| [1002497](https://atlas.ripe.net/probes/1002497/) | Depok | 09:17:24 |
+| [23473](https://atlas.ripe.net/probes/23473/) | Jakarta | 10:07:22 |
+| [33512](https://atlas.ripe.net/probes/33512/) | Jakarta | 10:11:36 |
 
 Two of those probes went back to the real K-root together at 10:43 and were intercepted
 again by 10:55. All three went back at 01:23 to 01:25 the next morning and were
@@ -636,7 +632,7 @@ rolled out in stages from the morning of Tuesday 21 January.
 The software changed too. Atlas also asks K-root `version.bind` twice a day. On Biznet
 probes it answers `BIND` with the authoritative flag until 20 January 2025, then
 `unbound 1.9.4` with `ra` from 23 January 2025, then `unbound 1.19.2` from June 2026. Those
-are the versions Ubuntu ships in 20.04 and 24.04, so the change looks like an operating
+are the [versions Ubuntu ships](https://launchpad.net/ubuntu/+source/unbound) in 20.04 and 24.04, so the change looks like an operating
 system upgrade. Both
 can be checked in a browser:
 
@@ -687,11 +683,10 @@ you chose. It is not. Comparing the same queries over UDP (intercepted) and TCP 
 | DNSSEC `ad` flag on a signed zone | set | never set, even with `+adflag` |
 | Non-recursive query (RD=0) | answered | REFUSED |
 | EDNS Client Subnet, NSID, unknown EDNS options | passed on or answered | stripped |
-| ANY | RFC 8482 HINFO | whatever it has cached |
+| ANY | [RFC 8482](https://www.rfc-editor.org/rfc/rfc8482) HINFO | whatever it has cached |
 | HTTPS/SVCB records with `ech=` | TTL 300 | identical bytes, TTL 3600 |
 
-**Blocking.** The block address, 202.169.44.80, runs nginx on port 80 and redirects every
-request to `biznetnetworks.com/safesurf`, which reads "Situs Terlarang / Forbidden Site"
+**Blocking.** The block address, 202.169.44.80, runs nginx on port 80 and redirects every request to [`biznetnetworks.com/safesurf`](https://www.biznetnetworks.com/safesurf), which reads "Situs Terlarang / Forbidden Site"
 and cites Law 36 of 1999 on Telecommunications, Article 21. It does not listen on 443, so
 for an HTTPS site the browser shows "connection refused" and never shows the page.
 Biznet's published resolvers, 203.142.72.98 and 182.253.196.238, return the same block
@@ -707,8 +702,8 @@ never sees the query, and nothing tells you.
 
 **TTLs are raised to an hour.** Records with a TTL of 60 come back with 3600. A site that
 moves to a new address, or fails over, can stay unreachable for Biznet customers for up to
-an hour. That fits unbound's `cache-min-ttl: 3600`, though I have not seen the config. For signed
-records it also breaks the DNSSEC rules. RFC 4035 section 5.3.3 says a validating resolver
+an hour. That fits unbound's [`cache-min-ttl: 3600`](https://unbound.docs.nlnetlabs.nl/), though I have not seen the config. For signed
+records it also breaks the DNSSEC rules. [RFC 4035 section 5.3.3](https://www.rfc-editor.org/rfc/rfc4035#section-5.3.3) says a validating resolver
 must not set a record's TTL above the Original TTL in its signature, and `cloudflare.com`
 comes back at 3600 with a signature that says 300.
 ECH configs in HTTPS records pass through byte for byte, with the same one-hour floor.
@@ -725,8 +720,7 @@ can expose bogus data to everyone else for that name.
 **Self-hosted recursive resolvers get nothing over UDP.** A recursive resolver running at
 home, such as unbound or a Pi-hole in recursive mode, sends non-recursive queries to
 authoritative servers. The interceptor refuses all of them, and RIPE Atlas shows the same
-REFUSED for the root zone's SOA from Biznet probes. Resolvers retry over TCP when an
-answer is truncated, not when it is refused, so I would expect one to mark every server
+REFUSED for the root zone's SOA from Biznet probes. Resolvers retry over TCP when an answer is truncated ([RFC 7766](https://www.rfc-editor.org/rfc/rfc7766)), not when it is refused, so I would expect one to mark every server
 as broken and fail unless it is set to use TCP upstream. I did not run one to confirm it.
 
 **The location hint is stripped.** Resolvers that send EDNS Client Subnet, such as
