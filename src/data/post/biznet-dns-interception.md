@@ -16,27 +16,27 @@ image: '~/assets/images/og-biznet-dns-interception.png'
 .fig figcaption{font-size:.9rem;opacity:.75;margin-top:.5rem}
 .tl-y,.tl-p,.tl-k,.tl-a{font-size:11px;fill:currentColor}
 .tl-a{font-weight:700}
-.tl-g{fill:#2e9e5b}.tl-x{fill:#d6453d}.tl-m{fill:#d89a2b}
-.tl-l{fill:none;stroke:#d6453d;stroke-width:1.5}
+.tl-g{fill:currentColor;opacity:.2}.tl-x{fill:currentColor}.tl-m{fill:currentColor;opacity:.6}
+.tl-l{fill:none;stroke:currentColor;stroke-width:1.3;stroke-dasharray:2 2}
 .tl-n{fill:currentColor;opacity:.35}
 .tl-line{stroke:currentColor;stroke-dasharray:3 3;opacity:.7}
 .pd-box{fill:none;stroke:currentColor;stroke-width:1.2}
-.pd-bad{fill:none;stroke:#d6453d;stroke-width:2}
-.pd-ok{stroke:#2e9e5b;stroke-width:2;fill:none}
-.pd-udp{stroke:#d6453d;stroke-width:2;fill:none}
+.pd-bad{fill:none;stroke:currentColor;stroke-width:2.6}
+.pd-ok{stroke:currentColor;stroke-width:1.6;fill:none;opacity:.5;stroke-dasharray:5 3}
+.pd-udp{stroke:currentColor;stroke-width:2.6;fill:none}
 .pd-line{stroke:currentColor;stroke-width:1.2;fill:none}
 .pd-t{font-size:12px;fill:currentColor}
 .pd-s{font-size:10.5px;fill:currentColor;opacity:.75}
-.pd-r{font-size:11px;fill:#d6453d;font-weight:700}
-.pd-o{font-size:11px;fill:#2e9e5b;font-weight:700}
+.pd-r{font-size:11px;fill:currentColor;font-weight:700}
+.pd-o{font-size:11px;fill:currentColor;opacity:.6;font-weight:700}
 .sq-h{font-size:13px;font-weight:700;fill:currentColor}
 .sq-life{stroke:currentColor;opacity:.3;stroke-dasharray:2 4}
-.sq-life-bad{stroke:#d6453d;opacity:.6;stroke-dasharray:2 4}
+.sq-life-bad{stroke:currentColor;opacity:.7;stroke-dasharray:2 4}
 .sq-dead{stroke:currentColor;opacity:.35;stroke-dasharray:4 4}
 .hc-grid{stroke:currentColor;opacity:.12}
-.hc-u{stroke:#d6453d;stroke-width:3}.hc-ud{fill:#d6453d}
-.hc-t{stroke:#2e9e5b;stroke-width:3}.hc-td{fill:#2e9e5b}
-.kf{border:1px solid rgba(127,127,127,.4);border-left:4px solid #d6453d;padding:.9rem 1.25rem .4rem;margin:1.75rem 0;border-radius:6px}
+.hc-u{stroke:currentColor;stroke-width:3}.hc-ud{fill:currentColor}
+.hc-t{stroke:currentColor;stroke-width:3;opacity:.3}.hc-td{fill:none;stroke:currentColor;stroke-width:2}
+.kf{border:1px solid rgba(127,127,127,.4);border-left:4px solid currentColor;padding:.9rem 1.25rem .4rem;margin:1.75rem 0;border-radius:6px}
 .kf p.kf-h{font-weight:700;margin:0 0 .4rem}
 .kf li{margin:.35rem 0}
 </style>
@@ -74,22 +74,7 @@ which tells you in a few seconds whether your ISP does this.
 </ul>
 </div>
 
-## How I measured
-
-Everything ran on 17 December 2026 from one Biznet Home fibre line in Denpasar: an Asus
-RT-AX52 router (firmware 3.0.0.4.388_34314) behind Biznet's ONT, with no IPv6. The tools
-were a MacBook with `dig` 9.10.6, `curl` and `tcpdump`, plus small Python scripts using
-dnspython 2.7.0 and aioquic 1.9.3. My public address appears as 112.78.x.x throughout.
-
-The core method is a comparison. The same query goes out over UDP port 53, which is what
-gets intercepted, and over TCP port 53 or DNS-over-TLS, which reach the real server. Where
-the two disagree, the UDP answer is Biznet's. For an outside view I used Mullvad's
-WireGuard relay in Kuala Lumpur. To see the far end of my queries I used a canary domain
-whose authoritative server logs every lookup. To see beyond my own line I used public
-RIPE Atlas data from 518 Indonesian probes going back to 2014. In the repo every test is
-numbered, T01 to T37, with its exact command, timestamp and raw output.
-
-## What DNS is supposed to do
+## Background
 
 Before your browser can open `vimeo.com` it asks a resolver for the site's IP address. The
 question is a small packet, usually sent over UDP to port 53, and it goes to whichever
@@ -142,7 +127,37 @@ difference for one lookup.
 <figcaption>Left, a normal lookup. Right, the same lookup on Biznet. The laptop has no way to tell them apart from the packets alone.</figcaption>
 </figure>
 
-## The outage
+### DNS filtering in Indonesia
+
+Indonesian ISPs block sites on lists maintained by the communications ministry (Kominfo,
+now Komdigi). Community trackers of Indonesian ISPs, such as the
+[bebasid KominFudge table](https://github.com/bebasid/KominFudge/blob/main/README.en.md),
+report that the ministry has pushed home ISPs to redirect port 53 since 2015, and a
+[net4people thread](https://github.com/net4people/bbs/issues/319) from December 2023
+documents other Indonesian ISPs blocking DoT and DoH. I could not find the text of a
+regulation that requires port 53 redirection. These are community sources, and I would
+welcome a primary one.
+
+Answering every DNS question yourself is the cheapest way to make sure customers get the
+blocklist whichever resolver they chose, so that is the likely purpose of what follows.
+Its side effects are set out in Finding 7.
+
+## Method
+
+Everything ran on 17 December 2026 from one Biznet Home fibre line in Denpasar: an Asus
+RT-AX52 router (firmware 3.0.0.4.388_34314) behind Biznet's ONT, with no IPv6. The tools
+were a MacBook with `dig` 9.10.6, `curl` and `tcpdump`, plus small Python scripts using
+dnspython 2.7.0 and aioquic 1.9.3. My public address appears as 112.78.x.x throughout.
+
+The core method is a comparison. The same query goes out over UDP port 53, which is what
+gets intercepted, and over TCP port 53 or DNS-over-TLS, which reach the real server. Where
+the two disagree, the UDP answer is Biznet's. For an outside view I used Mullvad's
+WireGuard relay in Kuala Lumpur. To see the far end of my queries I used a canary domain
+whose authoritative server logs every lookup. To see beyond my own line I used public
+RIPE Atlas data from 518 Indonesian probes going back to 2014. In the repo every test is
+numbered, T01 to T37, with its exact command, timestamp and raw output.
+
+## How I found it
 
 The Asus runs `dnsmasq` for the house and forwarded every lookup to `stubby`, which sent it
 to AdGuard over DoT in Strict mode. Strict mode means stubby never falls back to plain DNS,
@@ -172,7 +187,7 @@ $ dig +short doubleclick.net @94.140.14.14
 AdGuard answers 0.0.0.0 for `doubleclick.net`. Those are Google's real addresses, so
 whatever answered me was not AdGuard.
 
-## A root server that answers like a resolver
+## Finding 1: plain DNS to any routed address gets a Biznet answer
 
 So I sent DNS queries to addresses that should not answer them. a.root-servers.net is an
 authoritative server for the root zone. It never offers recursion, so it never sets the `ra`
@@ -203,7 +218,7 @@ for all of them. Over TCP every one of those addresses behaved like itself: the 
 its referral, ns1.google.com sent its real REFUSED, and the web servers refused or timed
 out.
 
-## Asking it its name
+## Finding 2: the resolver names itself
 
 DNS servers will often say what they are if you ask a CHAOS-class question. Sent over UDP
 to 1.1.1.1:
@@ -251,7 +266,7 @@ $ dig +short whoami.akamai.net @8.8.8.8              # UDP
 VMware's prefix. The resolver very likely runs in a VMware virtual machine. That part is an
 inference from the address alone.
 
-## One front end, seven hops away
+## Finding 3: one front end, about five hops into Biznet
 
 A packet capture on the laptop shows replies that claim to come from three unrelated
 addresses:
@@ -323,12 +338,12 @@ same machine, one hop apart. The real resolvers, reached over TCP, sit 10 to 15 
 <line x1="207.0" y1="97.0" x2="547.0" y2="97.0" class="hc-t"/><circle cx="547.0" cy="97.0" r="6" class="hc-td"/>
 <text x="180" y="129.0" text-anchor="end" class="pd-t">151.101.1.140 (Fastly web)</text>
 <line x1="207.0" y1="120.0" x2="411.0" y2="120.0" class="hc-u"/><circle cx="411.0" cy="120.0" r="6" class="hc-ud"/>
-<text x="496" y="135.0" class="pd-s">no DNS server here, nothing answers over TCP</text>
+<text x="496" y="135.0" class="pd-s">no DNS server, no TCP answer</text>
 <text x="180" y="163.0" text-anchor="end" class="pd-t">192.0.2.1 (does not exist)</text>
 <line x1="207.0" y1="154.0" x2="411.0" y2="154.0" class="hc-u"/><circle cx="411.0" cy="154.0" r="6" class="hc-ud"/>
-<text x="496" y="169.0" class="pd-s">no DNS server here, nothing answers over TCP</text>
+<text x="496" y="169.0" class="pd-s">no DNS server, no TCP answer</text>
 <circle cx="196" cy="212" r="6" class="hc-ud"/><text x="208" y="216" class="pd-t">UDP :53, first hop that answers</text>
-<circle cx="456" cy="212" r="6" class="hc-td"/><text x="468" y="216" class="pd-t">TCP :53, hop where the real server is</text>
+<circle cx="456" cy="212" r="6" class="hc-td"/><text x="468" y="216" class="pd-t">TCP :53, the real server</text>
 </svg>
 <figcaption>Each query was sent with IP TTL 1, 2, 3 and so on. Over UDP, Cloudflare, Google, a Fastly web server and a nonexistent address all "answer" by hop 7 or 8. Over TCP, the real Cloudflare and Google are three hops further on.</figcaption>
 </figure>
@@ -358,12 +373,12 @@ different identity, so the ONT is not the interceptor.
 <line x1="662" y1="216" x2="662" y2="243" class="pd-line" marker-end="url(#pd-a)"/>
 <rect x="250" y="200" width="250" height="56" rx="6" class="pd-box"/><text x="375" y="222" text-anchor="middle" class="pd-t">8.8.8.8, 1.1.1.1, AdGuard ...</text><text x="375" y="239" text-anchor="middle" class="pd-s">the real resolvers, hops 10 to 15</text>
 <path d="M485,92 L485,150 L375,150 L375,198" class="pd-ok" marker-end="url(#pd-a)"/>
-<text x="495" y="140" class="pd-o">TCP :53, DoT :853, DoH :443</text>
+<text x="383" y="188" class="pd-o">TCP :53, DoT :853, DoH :443</text>
 </svg>
 <figcaption>Every UDP query to port 53 is diverted at hop 7 or 8, whatever its destination. TCP and encrypted DNS pass through.</figcaption>
 </figure>
 
-## Following my queries out the other side
+## Finding 4: the server you chose never sees the query
 
 The packet capture shows who answers me. To see who asks the rest of the internet on my
 behalf, I needed a domain whose authoritative server logs every query it receives.
@@ -415,7 +430,7 @@ reaches an authoritative server within an hour. That does not rule out logging. 
 I looked up over plain DNS passed through Biznet's resolver, which is in a position to
 record all of it.
 
-## When it started
+## Finding 5: it began on 21 January 2025, across Biznet
 
 Biznet's resolver gives its name to anyone who asks, which means it shows up in public
 data. [RIPE Atlas](https://atlas.ripe.net/) is a network of thousands of small measurement
@@ -433,7 +448,7 @@ decoded every answer.
 <figure class="fig">
 <svg class="tl" viewBox="0 0 740 242" role="img" aria-labelledby="tl-t tl-d" xmlns="http://www.w3.org/2000/svg">
 <title id="tl-t">RIPE Atlas: Biznet probes asking K-root for its name, one sample a month</title>
-<desc id="tl-d">Each square is one probe in one month. Green: the real K-root answered. Solid red: a recursive resolver answered with one of Biznet's names. Hollow red: a recursive answer without Biznet's names, seen on one probe in 2024 at about 1 ms, from inside the owner's network. After 21 January 2025 every Biznet probe that answered gets Biznet's resolver.</desc>
+<desc id="tl-d">Each square is one probe in one month. Light grey: the real K-root answered. Solid black: a recursive resolver answered with one of Biznet's names. Dashed outline: a recursive answer without Biznet's names, seen on one probe in 2024 at about 1 ms, from inside the owner's network. After 21 January 2025 every Biznet probe that answered gets Biznet's resolver.</desc>
 <text x="118" y="30" class="tl-y">2024</text>
 <text x="322" y="30" class="tl-y">2025</text>
 <text x="526" y="30" class="tl-y">2026</text>
@@ -636,7 +651,7 @@ can be checked in a browser:
 
 The answers are base64 DNS wire format in the `abuf` field. The repo has a decoder.
 
-## Biznet is not the only one
+## Finding 6: other Indonesian ISPs do the same
 
 The same data covers every Indonesian ISP with probes. A recursive answer from K-root's
 address is the tell, whatever the resolver calls itself.
@@ -657,7 +672,7 @@ hides their software. Biznet's resolver is the only one in the set that names it
 Probe counts are small, and a probe owner's router can interfere, so I count a probe
 as intercepted by its ISP only when the answer takes 2 ms or more.
 
-## What it changes
+## Finding 7: it changes the answers
 
 Interception would matter less if the interceptor were a faithful copy of the resolver
 you chose. It is not. Comparing the same queries over UDP (intercepted) and TCP or DoT
@@ -725,47 +740,9 @@ ad page. No DNS or VPN provider's website is blocked by name. When an answer is 
 retry reaches the real resolver, so large answers escape. Traffic to Biznet's
 published resolvers is not intercepted.
 
-## The AdGuard outage
+## Recommendations
 
-Back to the outage that started this. Between 22:15 and 22:19, port 853 on all five
-AdGuard addresses I tried failed from both the laptop and the router, while port 443 on
-the same addresses worked. In the same minutes, through Mullvad's relay in Kuala Lumpur,
-AdGuard DoT worked and returned 0.0.0.0 for `doubleclick.net`, so AdGuard was up. From
-22:20 both ports became slow, and by 22:29 everything connected in 34 ms.
-
-I then sampled four AdGuard addresses on 853 and 443 every two minutes for an hour, from the
-laptop and the router at once. All 248 connections from each succeeded, AdGuard DoT
-returned filtered answers 31 times out of 31, and DoQ to AdGuard worked as well. Whatever
-broke AdGuard DoT that evening, I cannot reproduce it, and I cannot show it was deliberate.
-The router also auto-updated its firmware and rebooted at 21:33, half an hour after the
-outage began, which is a confound I cannot untangle.
-SYNs went unanswered or were reset by something at AdGuard's distance. No reset
-carried the interceptor's TTL, and nothing reacted to the TLS server name. A Strict configuration with a single encrypted provider has no way
-round a failure like that, so my house lost DNS entirely.
-
-Two other dead ends are probably not Biznet. ControlD refuses port 853 on its bare
-anycast addresses from Kuala Lumpur too. Mullvad's public DNS, 194.242.2.2, is unreachable
-from my line on every port, and traceroutes loop between two Biznet routers (202.169.59.77
-and .78). It also failed from Kuala Lumpur, so I leave that one open.
-
-## Why
-
-Biznet's block page names its legal basis. Community trackers of Indonesian ISPs, such as
-the [bebasid KominFudge table](https://github.com/bebasid/KominFudge/blob/main/README.en.md),
-report that the communications ministry (Kominfo, now Komdigi) has pushed home ISPs to
-redirect port 53 since 2015, and a
-[net4people thread](https://github.com/net4people/bbs/issues/319) from December 2023
-documents other Indonesian ISPs blocking DoT and DoH. I could not find the text of a
-regulation that requires port 53 redirection. These are community sources, and I would
-welcome a primary one.
-
-The likely purpose is enforcing the national blocklist. Answering every DNS question
-yourself is the cheapest way to make sure customers get your blocklist whichever resolver
-they chose. The side effects are the ones above: user-chosen filtering silently disabled,
-inflated TTLs, hidden DNSSEC status, broken self-hosted resolvers, and every plain DNS
-lookup from Biznet homes passing through Biznet's resolvers.
-
-## Check your own connection
+**If you are on Biznet or another Indonesian ISP**, check your line:
 
 ```
 curl -sO https://raw.githubusercontent.com/snehankekre/biznet-dns/main/check.sh
@@ -780,16 +757,26 @@ dig +short example.com @192.0.2.1           # any answer at all means intercepti
 dig example.com @198.41.0.4 | grep flags    # "ra" from a root server means interception
 ```
 
-The fix is encryption. DoT and DoH to Cloudflare, Google, Quad9 and NextDNS work from
+Then move to encrypted DNS. DoT and DoH to Cloudflare, Google, Quad9 and NextDNS work from
 Biznet, DoQ worked to AdGuard and NextDNS, and AdGuard DoT worked for the hour I watched
-it. Browsers can use DoH by
-themselves. Android's Private DNS setting uses DoT. On a router, configure more than one
-encrypted provider. My Asus now runs Strict DoT to both Cloudflare (1.1.1.1, 1.0.0.1) and
-Quad9 (9.9.9.9, 149.112.112.112). Its stubby config, logged in the repo, lists TLS as the
-only transport, with certificate checks required. If one provider's port 853 fails, it uses the other, and
-it never falls back to plain DNS that Biznet would answer.
+it. Browsers can use DoH by themselves, and Android's Private DNS setting uses DoT. On a
+router, configure more than one encrypted provider. My Asus now runs Strict DoT to both
+Cloudflare (1.1.1.1, 1.0.0.1) and Quad9 (9.9.9.9, 149.112.112.112). Its stubby config,
+logged in the repo, lists TLS as the only transport, with certificate checks required. If
+one provider's port 853 fails it uses the other, and it never falls back to plain DNS that
+Biznet would answer. If you run your own recursive resolver, send its upstream queries
+over TCP or forward them over DoT.
 
-## Method and limits
+**If you run a public resolver**, your plain-DNS users on these networks are not reaching
+you. Only your encrypted endpoints work for them, and nothing tells them otherwise.
+
+**If you run Biznet's network**, three changes would reduce the harm without touching the
+blocklist. Say publicly that UDP port 53 is intercepted, what is filtered, and on what
+legal basis. Keep TTLs within what record owners and RFC 4035 allow, and set the AD flag on
+answers the resolver has validated. Stop refusing non-recursive queries, so that customers'
+own resolvers keep working.
+
+## Limitations
 
 Everything here comes from one Biznet Home line in Denpasar on the night of 17 December
 2026, plus public RIPE Atlas data from 518 Indonesian probes. The Atlas sample for Biznet
@@ -799,6 +786,32 @@ result by result. I did not test IPv6, which my line does not have, or source po
 1024. The canary rules out replays that reach an authoritative server within about an hour,
 and nothing more. The meaning of `noc-dev`, `dns-redirect-2` and `dns-btv-redirect`, and how
 many machines sit behind them, is unknown.
+
+### The AdGuard outage
+
+The outage that started this remains unexplained. Between 22:15 and 22:19, port 853 on all five
+AdGuard addresses I tried failed from both the laptop and the router, while port 443 on
+the same addresses worked. In the same minutes, through Mullvad's relay in Kuala Lumpur,
+AdGuard DoT worked and returned 0.0.0.0 for `doubleclick.net`, so AdGuard was up. From
+22:20 both ports became slow, and by 22:29 everything connected in 34 ms.
+
+I then sampled four AdGuard addresses on 853 and 443 every two minutes for an hour, from the
+laptop and the router at once. All 248 connections from each succeeded, AdGuard DoT
+returned filtered answers 31 times out of 31, and DoQ to AdGuard worked as well. Whatever
+broke AdGuard DoT that evening, I cannot reproduce it, and I cannot show it was deliberate.
+The router also auto-updated its firmware and rebooted at 21:33, half an hour after the
+outage began, which is a confound I cannot untangle. During the failures, SYNs went
+unanswered or were reset by something at AdGuard's distance. No reset carried the
+interceptor's TTL, and nothing reacted to the TLS server name. A Strict configuration with
+a single encrypted provider has no way round a failure like that, so my house lost DNS
+entirely.
+
+Two other dead ends are probably not Biznet. ControlD refuses port 853 on its bare
+anycast addresses from Kuala Lumpur too. Mullvad's public DNS, 194.242.2.2, is unreachable
+from my line on every port, and traceroutes loop between two Biznet routers (202.169.59.77
+and .78). It also failed from Kuala Lumpur, so I leave that one open.
+
+## Data and code
 
 The repo has every test numbered, with the exact command, timestamp and raw output, the
 packet capture text, the canary log, the Atlas fetch and classification scripts, and a
