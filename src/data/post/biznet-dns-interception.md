@@ -770,6 +770,12 @@ legal basis. Keep TTLs within what record owners and RFC 4035 allow, and set the
 answers the resolver has validated. Stop refusing non-recursive queries, so that customers'
 own resolvers keep working.
 
+## Right of reply
+
+I asked Biznet for comment on 18 December 2026, by email to its corporate communications
+and network operations teams, with the questions in this post and a deadline of 24
+December. I will add its response here.
+
 ## Limitations
 
 Everything here comes from one Biznet Home line in Denpasar on the night of 17 December
