@@ -16,27 +16,27 @@ image: '~/assets/images/og-biznet-dns-interception.png'
 .fig figcaption{font-size:.9rem;opacity:.75;margin-top:.5rem}
 .tl-y,.tl-p,.tl-k,.tl-a{font-size:11px;fill:currentColor}
 .tl-a{font-weight:700}
-.tl-g{fill:currentColor;opacity:.2}.tl-x{fill:currentColor}.tl-m{fill:currentColor;opacity:.6}
-.tl-l{fill:none;stroke:currentColor;stroke-width:1.3;stroke-dasharray:2 2}
+.tl-g{fill:#2e9e5b}.tl-x{fill:#d6453d}.tl-m{fill:#d89a2b}
+.tl-l{fill:none;stroke:#d6453d;stroke-width:1.5}
 .tl-n{fill:currentColor;opacity:.35}
 .tl-line{stroke:currentColor;stroke-dasharray:3 3;opacity:.7}
 .pd-box{fill:none;stroke:currentColor;stroke-width:1.2}
-.pd-bad{fill:none;stroke:currentColor;stroke-width:2.6}
-.pd-ok{stroke:currentColor;stroke-width:1.6;fill:none;opacity:.5;stroke-dasharray:5 3}
-.pd-udp{stroke:currentColor;stroke-width:2.6;fill:none}
+.pd-bad{fill:none;stroke:#d6453d;stroke-width:2}
+.pd-ok{stroke:#2e9e5b;stroke-width:2;fill:none}
+.pd-udp{stroke:#d6453d;stroke-width:2;fill:none}
 .pd-line{stroke:currentColor;stroke-width:1.2;fill:none}
 .pd-t{font-size:12px;fill:currentColor}
 .pd-s{font-size:10.5px;fill:currentColor;opacity:.75}
-.pd-r{font-size:11px;fill:currentColor;font-weight:700}
-.pd-o{font-size:11px;fill:currentColor;opacity:.6;font-weight:700}
+.pd-r{font-size:11px;fill:#d6453d;font-weight:700}
+.pd-o{font-size:11px;fill:#2e9e5b;font-weight:700}
 .sq-h{font-size:13px;font-weight:700;fill:currentColor}
 .sq-life{stroke:currentColor;opacity:.3;stroke-dasharray:2 4}
-.sq-life-bad{stroke:currentColor;opacity:.7;stroke-dasharray:2 4}
+.sq-life-bad{stroke:#d6453d;opacity:.6;stroke-dasharray:2 4}
 .sq-dead{stroke:currentColor;opacity:.35;stroke-dasharray:4 4}
 .hc-grid{stroke:currentColor;opacity:.12}
-.hc-u{stroke:currentColor;stroke-width:3}.hc-ud{fill:currentColor}
-.hc-t{stroke:currentColor;stroke-width:3;opacity:.3}.hc-td{fill:none;stroke:currentColor;stroke-width:2}
-.kf{border:1px solid rgba(127,127,127,.4);border-left:4px solid currentColor;padding:.9rem 1.25rem .4rem;margin:1.75rem 0;border-radius:6px}
+.hc-u{stroke:#d6453d;stroke-width:3}.hc-ud{fill:#d6453d}
+.hc-t{stroke:#2e9e5b;stroke-width:3}.hc-td{fill:#2e9e5b}
+.kf{border:1px solid rgba(127,127,127,.4);border-left:4px solid #d6453d;padding:.9rem 1.25rem .4rem;margin:1.75rem 0;border-radius:6px}
 .kf p.kf-h{font-weight:700;margin:0 0 .4rem}
 .kf li{margin:.35rem 0}
 </style>
@@ -448,7 +448,7 @@ decoded every answer.
 <figure class="fig">
 <svg class="tl" viewBox="0 0 740 242" role="img" aria-labelledby="tl-t tl-d" xmlns="http://www.w3.org/2000/svg">
 <title id="tl-t">RIPE Atlas: Biznet probes asking K-root for its name, one sample a month</title>
-<desc id="tl-d">Each square is one probe in one month. Light grey: the real K-root answered. Solid black: a recursive resolver answered with one of Biznet's names. Dashed outline: a recursive answer without Biznet's names, seen on one probe in 2024 at about 1 ms, from inside the owner's network. After 21 January 2025 every Biznet probe that answered gets Biznet's resolver.</desc>
+<desc id="tl-d">Each square is one probe in one month. Green: the real K-root answered. Solid red: a recursive resolver answered with one of Biznet's names. Hollow red: a recursive answer without Biznet's names, seen on one probe in 2024 at about 1 ms, from inside the owner's network. After 21 January 2025 every Biznet probe that answered gets Biznet's resolver.</desc>
 <text x="118" y="30" class="tl-y">2024</text>
 <text x="322" y="30" class="tl-y">2025</text>
 <text x="526" y="30" class="tl-y">2026</text>
