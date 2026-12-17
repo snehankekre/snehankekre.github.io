@@ -7,7 +7,11 @@ tokens to ~/.garminconnect, and writes the base64 blob for the repo secret to
 
     gh secret set GARMINTOKENS_BASE64 --repo snehankekre/snehankekre.github.io < ~/.garminconnect.b64
 
-Tokens last about a year; re-run this script when the widget goes quiet.
+Garmin rotates the refresh token on every refresh, so the deploy keeps the
+latest tokens in its Actions cache. Re-run this script only when the deploy log
+shows "hr fetch skipped" with "token rejected (HTTP 401)", then set the secret
+again. A new secret makes
+the deploy ignore the cached tokens.
 Written against garminconnect 0.3.x (token store lives on `garmin.client`).
 """
 
