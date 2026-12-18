@@ -1,6 +1,7 @@
 ---
 title: Biznet forges DNS replies from Google, Cloudflare and the root servers
 publishDate: 2026-12-18
+updateDate: 2026-12-18
 excerpt: "Biznet answers plain DNS queries on UDP port 53 itself, whichever server they are addressed to, and forges the reply to match. Packet captures, a canary domain and RIPE Atlas data show how it works, what it changes, and that it began on 21 January 2025."
 category: networking
 tags: [dns, dns hijacking, biznet, indonesia, isp, dns-over-tls, ripe atlas, censorship, privacy]
@@ -286,9 +287,11 @@ I measured the distance directly by sending real DNS queries with the IP TTL set
 3 and so on, and recording the first value that got an answer. Queries to 1.1.1.1, 9.9.9.9,
 192.0.2.1 and the Fastly address were answered from hop 7. Queries to 8.8.8.8 and 8.8.4.4
 were answered from hop 8, with 12 ms more latency, and AdGuard and OpenDNS showed the same
-higher latency, though I did not probe their hop. Both groups'
-replies arrive with TTL 57, so two routes out of Biznet each divert UDP port 53 into the
-same machine, one hop apart. The real resolvers, reached over TCP, sit 10 to 15 hops away.
+higher latency, though I did not probe their hop. The next evening 8.8.8.8 was answered
+from hop 7 while its latency stayed in the slower group. Each probe is a new flow, so load
+balancing across paths of different length can produce either hop, and I no longer read
+7 and 8 as two fixed routes. Both groups' replies arrive with TTL 57, so one machine
+answers for all of them. The real resolvers, reached over TCP, sit 10 to 15 hops away.
 
 <figure class="fig">
 <svg viewBox="0 0 720 246" role="img" aria-labelledby="hc-t hc-d" xmlns="http://www.w3.org/2000/svg">
@@ -712,10 +715,13 @@ ECH configs in HTTPS records pass through byte for byte, with the same one-hour 
 such as `dnssec-failed.org` returns SERVFAIL. It never sets the AD bit, even when asked
 with `+adflag`, while Google, Cloudflare and Quad9 set it over TCP for the same query. A
 stub resolver that checks AD treats every answer as unvalidated. How it handles the CD bit
-changed during the night. At 22:14 it returned SERVFAIL with CD set, and after midnight it
-returned the records. One reviewer found that once a CD query has put a bogus answer in
-the shared cache, a normal query can briefly get it too, so anyone on Biznet who sets CD
-can expose bogus data to everyone else for that name.
+depends on the query before it. A query on its own is handled as CD asks. With CD it gets
+the unvalidated records, and without CD it gets SERVFAIL. A second query for the same name
+within about one to two seconds gets the first query's result, whatever its own CD bit
+says. Within that window a query without CD received the bogus records 17 times, and a
+query with CD received SERVFAIL 35 times. That also explains the SERVFAIL I got with CD
+set at 22:14 on the first night, which came two seconds after a query without it. I tested from
+one line only, so whether one customer's CD query can hand bogus data to another is open.
 
 **Self-hosted recursive resolvers get nothing over UDP.** A recursive resolver running at
 home, such as unbound or a Pi-hole in recursive mode, sends non-recursive queries to
@@ -776,10 +782,24 @@ I asked Biznet for comment on 18 December 2026, by email to its corporate commun
 and network operations teams, with the questions in this post and a deadline of 24
 December. I will add its response here.
 
+## Updates
+
+**18 December 2026, evening.** I reran the tests after emailing Biznet. Nothing had
+changed. It was the same `dns-btv-redirect` front end, with one IP TTL and one IP ID
+counter, no AD bit and the one-hour TTL floor, and TCP and DoT still reached the real
+resolvers. The rerun
+corrected two passages. The CD paragraph in Finding 7 said the behaviour changed during
+the night and that a CD query exposes bogus data to everyone, and it now describes the
+timing effect I measured and leaves the cross-customer question open. The hop paragraph
+in Finding 3 no longer claims two fixed routes. Answers of 1237 to 3739 bytes were
+truncated every time even with a 4096-byte client buffer, 69 of 99 destinations across
+56 /8s were intercepted, and only UDP port 53 is caught. These are tests T38 to T50 in
+the repo's round 3.
+
 ## Limitations
 
 Everything here comes from one Biznet Home line in Denpasar on the night of 17 December
-2026, plus public RIPE Atlas data from 518 Indonesian probes. The Atlas sample for Biznet
+2026, a rerun on the evening of 18 December, plus public RIPE Atlas data from 518 Indonesian probes. The Atlas sample for Biznet
 after the switch is small, seven probes with three active today, though they span four
 cities. Atlas samples here are one hour a month, except January 2025, which I examined
 result by result. I did not test IPv6, which my line does not have, or source ports below
