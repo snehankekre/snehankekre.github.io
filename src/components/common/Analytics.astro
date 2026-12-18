@@ -15,7 +15,71 @@ const scriptType = partytown ? 'text/partytown' : undefined;
     window.gtag = function () {
       dataLayer.push(arguments);
     };
+
+    // ?me=1 marks this browser as the site owner, ?me=0 clears it. GA's internal
+    // traffic filter drops traffic_type=internal (the home line is CGNAT, so no IP rule).
+    var me = false;
+    try {
+      var q = new URLSearchParams(location.search).get('me');
+      if (q === '1') localStorage.setItem('sk_me', '1');
+      if (q === '0') localStorage.removeItem('sk_me');
+      me = localStorage.getItem('sk_me') === '1';
+    } catch (e) {}
+
     window.gtag('js', new Date());
-    window.gtag('config', d);
+    window.gtag('config', d, me ? { traffic_type: 'internal' } : {});
+
+    // Reading events on post pages. The router swaps pages without reloading this
+    // head script, so state resets on every astro:page-load.
+    var view = 0;
+    document.addEventListener('astro:page-load', function () {
+      var v = ++view;
+      var art = document.querySelector('article[data-slug]');
+      if (!art) return;
+      var slug = art.dataset.slug;
+      var start = Date.now();
+      var needMs = (Number(art.dataset.readMinutes) || 0) * 60000 * 0.3;
+      var sent = {};
+      var deep = false;
+      var done = false;
+
+      var complete = function () {
+        if (done || v !== view) return;
+        var wait = needMs - (Date.now() - start);
+        if (wait > 0) return setTimeout(complete, wait);
+        done = true;
+        gtag('event', 'read_complete', { post_slug: slug });
+      };
+
+      var check = function () {
+        if (v !== view) return removeEventListener('scroll', check);
+        var r = art.getBoundingClientRect();
+        var seen = Math.min(1, (innerHeight - r.top) / r.height) * 100;
+        [25, 50, 75, 100].forEach(function (p) {
+          if (seen >= p && !sent[p]) {
+            sent[p] = 1;
+            gtag('event', 'read_depth', { percent: p, post_slug: slug });
+          }
+        });
+        if (seen >= 90 && !deep) {
+          deep = true;
+          complete();
+        }
+      };
+
+      addEventListener('scroll', check, { passive: true });
+      check();
+    });
+
+    document.addEventListener('copy', function () {
+      var n = getSelection().anchorNode;
+      var pre = n && (n.nodeType === 1 ? n : n.parentElement).closest('pre');
+      if (!pre) return;
+      var art = document.querySelector('article[data-slug]');
+      gtag('event', 'copy_code', {
+        post_slug: art ? art.dataset.slug : location.pathname,
+        code_snippet: pre.textContent.trim().slice(0, 40),
+      });
+    });
   }
 </script>
