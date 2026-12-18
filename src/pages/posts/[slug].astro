@@ -44,7 +44,7 @@ const metadata = {
       <h1 class="post-title">{post.data.title}</h1>
       <p class="post-meta">{dateStr}{minutes ? ` · ${minutes} min read` : ''}</p>
 
-      <article class="post-prose">
+      <article class="post-prose" data-slug={post.id} data-read-minutes={minutes}>
         <Content />
       </article>
 
