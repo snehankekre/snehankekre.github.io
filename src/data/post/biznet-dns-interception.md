@@ -146,7 +146,7 @@ Its side effects are set out in Finding 7.
 Everything ran on 17 December 2026 from one Biznet Home fibre line in Denpasar: an Asus
 RT-AX52 router (firmware 3.0.0.4.388_34314) behind Biznet's ONT, with no IPv6. The tools
 were a MacBook with `dig` 9.10.6, `curl` and `tcpdump`, plus small Python scripts using
-[dnspython](https://github.com/rthalley/dnspython) 2.7.0 and [aioquic](https://github.com/aiortc/aioquic) 1.9.3. My public address appears as 112.78.x.x throughout.
+[dnspython](https://github.com/rthalley/dnspython) 2.7.0 and [aioquic](https://github.com/aiortc/aioquic) 1.9.3. Biznet puts the line behind carrier-grade NAT, so the ONT's WAN address is a private 10.109.x.x one. The public address that outside servers see is Biznet's NAT address for my line, masked as 112.78.x.x throughout.
 
 The core method is a comparison. The same query goes out over UDP port 53, which is what
 gets intercepted, and over TCP port 53 or DNS-over-TLS, which reach the real server. Where
@@ -420,8 +420,7 @@ $ dig +tcp +norecurse NAME @178.128.210.172 # TCP
 
 A UDP packet addressed to a specific server, about a name only that server knows, never
 reaches it. Biznet's resolver asks on my behalf and hands me the answer with the
-authoritative server's address forged on it. The same question over TCP arrives from my
-address, unchanged.
+authoritative server's address forged on it. The same question over TCP arrives from my line's public NAT address, unchanged.
 
 I kept the canary registered for 49 to 61 minutes after sending each of 73 names. Every one was queried
 only in its initial burst, within a few seconds of sending, and only from the networks
@@ -730,7 +729,7 @@ REFUSED for the root zone's SOA from Biznet probes. Resolvers retry over TCP whe
 as broken and fail unless it is set to use TCP upstream. I did not run one to confirm it.
 
 **The location hint is stripped.** Resolvers that send EDNS Client Subnet, such as
-Google and OpenDNS, pass my /24 on so CDNs can pick nearby servers. The interceptor removes
+Google and OpenDNS, pass on the /24 of my line's public NAT address so CDNs can pick nearby servers. The interceptor removes
 ECS, so for people who chose those resolvers, CDNs see a Biznet data centre instead.
 Cloudflare and Quad9 do not send ECS, so their users lose nothing here.
 
@@ -794,7 +793,8 @@ timing effect I measured and leaves the cross-customer question open. The hop pa
 in Finding 3 no longer claims two fixed routes. Answers of 1237 to 3739 bytes were
 truncated every time even with a 4096-byte client buffer, 69 of 99 destinations across
 56 /8s were intercepted, and only UDP port 53 is caught. These are tests T38 to T50 in
-the repo's round 3.
+the repo's round 3. I also found that the line sits behind carrier-grade NAT, so the post
+now calls 112.78.x.x my line's public NAT address. No finding depends on the difference.
 
 ## Limitations
 
