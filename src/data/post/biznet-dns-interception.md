@@ -2,11 +2,11 @@
 title: Biznet forges DNS replies from Google, Cloudflare and the root servers
 publishDate: 2026-12-18
 updateDate: 2026-12-18
-excerpt: "Biznet answers plain DNS queries on UDP port 53 itself, whichever server they are addressed to, and forges the reply to match. Packet captures, a canary domain and RIPE Atlas data show how it works, what it changes, and that it began on 21 January 2025."
+excerpt: "Biznet answers plain DNS queries on UDP port 53 itself, whichever outside server they are addressed to, and forges the reply to match. Packet captures, a canary domain and RIPE Atlas data show how it works, what it changes, and that it began on 21 January 2025."
 category: networking
 tags: [dns, dns hijacking, biznet, indonesia, isp, dns-over-tls, ripe atlas, censorship, privacy]
 metadata:
-  description: "Biznet answers plain DNS queries on UDP port 53 itself, whichever server they are addressed to, and forges the reply to match. Packet captures, a canary domain and RIPE Atlas data show how it works, what it changes, and that it began on 21 January 2025."
+  description: "Biznet answers plain DNS queries on UDP port 53 itself, whichever outside server they are addressed to, and forges the reply to match. Packet captures, a canary domain and RIPE Atlas data show how it works, what it changes, and that it began on 21 January 2025."
 draft: false
 image: '~/assets/images/og-biznet-dns-interception.png'
 ---
@@ -49,7 +49,7 @@ was broken.
 
 Fixing it took an hour. Working out why took the rest of the night, and the answer is
 bigger than my router. [Biznet](https://www.biznetnetworks.com/en/) ([AS17451](https://bgp.he.net/AS17451)), my ISP and a major home broadband provider in Indonesia, answers plain DNS
-queries on UDP port 53 itself, whichever server they are addressed to. From my line I sent
+queries on UDP port 53 itself, whichever outside server they are addressed to. From my line I sent
 them to 20 different destinations: Google's 8.8.8.8, Cloudflare's 1.1.1.1, AdGuard, a root
 server, a Fastly web server, and an address reserved for documentation that exists nowhere
 on the internet. The same Biznet system answered every one, with the source address forged
@@ -375,7 +375,7 @@ different identity, so the ONT is not the interceptor.
 <path d="M485,92 L485,150 L375,150 L375,198" class="pd-ok" marker-end="url(#pd-a)"/>
 <text x="383" y="188" class="pd-o">TCP :53, DoT :853, DoH :443</text>
 </svg>
-<figcaption>Every UDP query to port 53 is diverted at hop 7 or 8, whatever its destination. TCP and encrypted DNS pass through.</figcaption>
+<figcaption>Every UDP query to port 53 for a routed outside address is diverted at hop 7 or 8. TCP and encrypted DNS pass through.</figcaption>
 </figure>
 
 ## Finding 4: the server you chose never sees the query
