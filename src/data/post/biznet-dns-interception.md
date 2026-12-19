@@ -1,5 +1,5 @@
 ---
-title: Biznet forges DNS replies from Google, Cloudflare and the root servers
+title: Indonesian ISP Biznet forges DNS replies from Google, Cloudflare and the root servers
 publishDate: 2026-12-18
 updateDate: 2026-12-18
 excerpt: "Biznet answers plain DNS queries on UDP port 53 itself, whichever outside server they are addressed to, and forges the reply to match. Packet captures, a canary domain and RIPE Atlas data show how it works, what it changes, and that it began on 21 January 2025."
