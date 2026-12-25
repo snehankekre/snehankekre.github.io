@@ -1,7 +1,7 @@
 ---
 title: Indonesian ISP Biznet forges DNS replies from Google, Cloudflare and the root servers
 publishDate: 2026-12-18
-updateDate: 2026-12-18
+updateDate: 2026-12-25
 excerpt: "Biznet answers plain DNS queries on UDP port 53 itself, whichever outside server they are addressed to, and forges the reply to match. Packet captures, a canary domain and RIPE Atlas data show how it works, what it changes, and that it began on 21 January 2025."
 category: networking
 tags: [dns, dns hijacking, biznet, indonesia, isp, dns-over-tls, ripe atlas, censorship, privacy]
@@ -72,6 +72,7 @@ which tells you in a few seconds whether your ISP does this.
 <li>TCP port 53 and encrypted DNS reach the real servers untouched.</li>
 <li>The Atlas probes are in Jakarta, Depok, Surabaya and Bali. Telkom, Link Net, Telkomsel and XL mobile also intercept, without naming their resolvers.</li>
 <li>I found no sign of Biznet replaying my queries within an hour, and I could not show that the AdGuard outage that started all this was deliberate.</li>
+<li>Biznet confirmed on 24 December 2026 that the interception is intentional and applies to all its customers. It also said that a mechanism to block DNS-over-TLS and DNS-over-HTTPS is under development.</li>
 </ul>
 </div>
 
@@ -135,7 +136,8 @@ report that the ministry has pushed home ISPs to redirect port 53 since 2015, an
 [net4people thread](https://github.com/net4people/bbs/issues/319) from December 2023
 documents other Indonesian ISPs blocking DoT and DoH. I could not find the text of a
 regulation that requires port 53 redirection. These are community sources, and I would
-welcome a primary one.
+welcome a primary one. Biznet has since named the laws and regulations it relies on, which
+are listed under [Right of reply](#right-of-reply).
 
 Answering every DNS question yourself is the cheapest way to make sure customers get the
 blocklist whichever resolver they chose, so that is the likely purpose of what follows.
@@ -427,7 +429,7 @@ only in its initial burst, within a few seconds of sending, and only from the ne
 expected for its path. I found no sign of Biznet replaying my queries, at least none that
 reaches an authoritative server within an hour. That does not rule out logging. Every name
 I looked up over plain DNS passed through Biznet's resolver, which is in a position to
-record all of it.
+record all of it. Biznet says it does not retain or store them.
 
 ## Finding 5: it began on 21 January 2025, across Biznet
 
@@ -763,7 +765,8 @@ router, configure more than one encrypted provider. My Asus now runs Strict DoT 
 Cloudflare (1.1.1.1, 1.0.0.1) and Quad9 (9.9.9.9, 149.112.112.112). Its stubby config,
 logged in the repo, lists TLS as the only transport, with certificate checks required. If
 one provider's port 853 fails it uses the other, and it never falls back to plain DNS that
-Biznet would answer. If you run your own recursive resolver, send its upstream queries
+Biznet would answer. Biznet says it is developing a way to block DoT and DoH, so this may
+stop working. If you run your own recursive resolver, send its upstream queries
 over TCP or forward them over DoT.
 
 **If you run a public resolver**, your plain-DNS users on these networks are not reaching
@@ -778,8 +781,61 @@ own resolvers keep working.
 ## Right of reply
 
 I asked Biznet for comment on 18 December 2026, by email to its corporate communications
-and network operations teams, with the questions in this post and a deadline of 24
-December. I will add its response here.
+and network operations teams, and requested a reply by 24 December. Its Corporate
+Communication team replied that afternoon and answered all six questions. The questions, as
+Biznet restated them, and its answers are quoted in full.
+
+> **1. Does Biznet intercept DNS traffic on UDP port 53 for all customers, and is this an intentional policy?**
+>
+> Yes, this policy is intentionally implemented and applies to all Biznet customers.
+>
+> **2. Which government regulations or instructions require this policy?**
+>
+> In Indonesia, several government regulations require Internet Service Providers (ISPs), including Biznet, to implement such policies. One of the legal references is Article 21 of Law No. 36 of 1999 on Telecommunications, which stipulates that telecommunications operators are prohibited from conducting business activities that are contrary to the public interest, morality, security, or public order. In addition, the following regulations also serve as relevant regulatory references:
+>
+> - Law No. 11 of 2008 on Electronic Information and Transactions (ITE Law), as amended by Law No. 19 of 2016 and Law No. 1 of 2024
+> - Government Regulation No. 71 of 2019 on the Implementation of Electronic Systems and Transactions (PSTE), and Minister of Communication and Informatics Regulation No. 5 of 2020 on Private Electronic System Operators
+> - Minister of Communication and Informatics Regulation No. 10 of 2021
+> - Minister of Communication and Digital Affairs Regulation No. 5 of 2025 on Public Electronic System Operators
+>
+> **3. Are customers' DNS queries logged or stored? If so, how long is the data retained, and is it shared with any third parties?**
+>
+> No, we do not retain or store customers' DNS query data. Accordingly, this data is not shared with any third parties.
+>
+> **4. Why was the TTL value increased to 3,600 seconds, and why are non-recursive queries rejected? Both measures affect customers operating their own DNS resolvers.**
+>
+> These measures are implemented to help reduce the workload on DNS resolvers. Customers subscribed to Biznet Dedicated Internet who operate their own DNS resolvers may register their resolvers with Biznet by submitting an official request letter from their respective companies to the Biznet team.
+>
+> **5. Does Biznet block or restrict encrypted DNS (DNS-over-TLS or DNS-over-HTTPS) for specific service providers?**
+>
+> The blocking mechanism for DNS-over-TLS (DoT) and DNS-over-HTTPS (DoH) is currently under development.
+>
+> **6. Does Biznet plan to communicate this policy to customers, for example, through its official website?**
+>
+> Biznet has made information regarding this policy available through its official website at [www.biznetnetworks.com/safesurf](https://www.biznetnetworks.com/safesurf). Customers attempting to access websites that are blocked by Biznet will be automatically redirected to the Biznet Safe Surf page for further information.
+
+Compared with what I measured and could check:
+
+**Scope.** My evidence was one home line and the RIPE Atlas probes in four cities. Biznet
+says the policy covers every customer.
+
+**Legal basis.** I searched the laws and regulations Biznet cites for "DNS" and "port 53" and
+found neither term. Article 18 of [Regulation 5 of 2020](https://jdih.komdigi.go.id/produk_hukum/view/id/759/t/peraturan+menteri+komunikasi+dan+informatika+nomor+5+tahun+2020)
+requires ISPs to block what the minister orders, by the method the minister sets. Biznet's
+reply does not cite an order that sets port 53 redirection as the method.
+
+**Logging.** I cannot check this answer from outside Biznet's network.
+
+**TTLs and refused queries.** The exemption Biznet describes is for Dedicated Internet
+customers with a company letter. It mentions none for home customers.
+
+**Encrypted DNS.** DoT and DoH to Cloudflare, Google, Quad9 and NextDNS worked from my line
+on 17 December. Biznet gives no date for the blocking and does not say which providers it
+will cover.
+
+**Telling customers.** I read the Safe Surf page on 25 December. It says a site is blocked
+and cites Article 21. It does not mention DNS. Customers who open a blocked HTTPS site see a
+connection error and never reach the page (Finding 7).
 
 ## Updates
 
@@ -795,6 +851,10 @@ truncated every time even with a 4096-byte client buffer, 69 of 99 destinations 
 56 /8s were intercepted, and only UDP port 53 is caught. These are tests T38 to T50 in
 the repo's round 3. I also found that the line sits behind carrier-grade NAT, so the post
 now calls 112.78.x.x my line's public NAT address. No finding depends on the difference.
+
+**25 December 2026.** Biznet replied on 24 December. Its answers are quoted in full under
+[Right of reply](#right-of-reply), and I added its confirmation and its plans for encrypted
+DNS to the key findings and recommendations. The measurements are unchanged.
 
 ## Limitations
 
