@@ -1,7 +1,7 @@
 ---
 title: Indonesian ISP Biznet forges DNS replies from Google, Cloudflare and the root servers
 publishDate: 2026-12-18
-updateDate: 2026-12-25
+updateDate: 2026-12-26
 excerpt: "Biznet answers plain DNS queries on UDP port 53 itself, whichever outside server they are addressed to, and forges the reply to match. Packet captures, a canary domain and RIPE Atlas data show how it works, what it changes, and that it began on 21 January 2025."
 category: networking
 tags: [dns, dns hijacking, biznet, indonesia, isp, dns-over-tls, ripe atlas, censorship, privacy]
@@ -782,7 +782,7 @@ own resolvers keep working.
 
 I asked Biznet for comment on 18 December 2026, by email to its corporate communications
 and network operations teams, and requested a reply by 24 December. Its Corporate
-Communication team replied that afternoon and answered all six questions. The questions, as
+Communication team replied on the afternoon of 24 December and answered all six questions. The questions, as
 Biznet restated them, and its answers are quoted in full.
 
 > **1. Does Biznet intercept DNS traffic on UDP port 53 for all customers, and is this an intentional policy?**
@@ -837,6 +837,32 @@ will cover.
 and cites Article 21. It does not mention DNS. Customers who open a blocked HTTPS site see a
 connection error and never reach the page (Finding 7).
 
+### Follow-up questions
+
+On 25 December 2026 I thanked Biznet, sent the same two teams a link to the section above, and
+asked six more questions. The first four are about its answers. The last two are technical
+points for the network operations team. I asked for a reply by 4 January 2027 and will add it
+here. The questions are quoted as I sent them.
+
+> **1.** Which regulation or ministry order sets port 53 redirection as the method? I searched the laws and regulations you listed for "DNS" and "port 53" and found neither. Article 18 of Regulation No. 5 of 2020 says ISPs must block using the method the Minister sets. A document number or a link would be very helpful.
+>
+> **2.** When do you expect the blocking of DNS-over-TLS and DNS-over-HTTPS to start? Will it cover all providers or only some, and is it required by a regulation? Will customers be told beforehand?
+>
+> **3.** Can Biznet Home customers register their own DNS resolver, or is that only for Dedicated Internet customers?
+>
+> **4.** Would Biznet consider adding a short explanation of the DNS redirection to the Safe Surf page? When I read it on 25 December, it explained why a site is blocked but did not mention DNS.
+>
+> **5.** Records signed with DNSSEC are also returned with a TTL of 3600 seconds. For example, cloudflare.com is signed with an original TTL of 300, and RFC 4035 section 5.3.3 does not allow a higher value. Could signed records keep their original limit?
+>
+> **6.** When two queries for the same name arrive within about two seconds, the second one gets the result of the first, even if only one of them has the CD (checking disabled) flag set. A normal query can then receive records that failed DNSSEC validation. I saw this with dnssec-failed.org, a test domain with broken signatures, and only from one connection. Could you check whether one customer's query can affect another customer's answer? I am happy to send the commands and logs.
+
+A document number in answer to question 1 would be the primary source I could not find for
+[DNS filtering in Indonesia](#dns-filtering-in-indonesia). Questions 2 and 3 decide what a home
+customer can do about the interception. Encrypted DNS is the workaround I recommend above, and
+the exemption Biznet described needs a company letter. Questions 5 and 6 come from Finding 7.
+I can only test from one line, so Biznet is better placed to check whether the CD behaviour
+crosses from one customer to another.
+
 ## Updates
 
 **18 December 2026, evening.** I reran the tests after emailing Biznet. Nothing had
@@ -855,6 +881,10 @@ now calls 112.78.x.x my line's public NAT address. No finding depends on the dif
 **25 December 2026.** Biznet replied on 24 December. Its answers are quoted in full under
 [Right of reply](#right-of-reply), and I added its confirmation and its plans for encrypted
 DNS to the key findings and recommendations. The measurements are unchanged.
+
+**26 December 2026.** I added the six questions I sent Biznet on 25 December, under
+[Follow-up questions](#follow-up-questions). I also corrected the sentence on when Biznet
+replied, which could be read as 18 December. The reply came on 24 December.
 
 ## Limitations
 
