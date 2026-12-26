@@ -73,6 +73,7 @@ which tells you in a few seconds whether your ISP does this.
 <li>The Atlas probes are in Jakarta, Depok, Surabaya and Bali. Telkom, Link Net, Telkomsel and XL mobile also intercept, without naming their resolvers.</li>
 <li>I found no sign of Biznet replaying my queries within an hour, and I could not show that the AdGuard outage that started all this was deliberate.</li>
 <li>Biznet confirmed on 24 December 2026 that the interception is intentional and applies to all its customers. It also said that a mechanism to block DNS-over-TLS and DNS-over-HTTPS is under development.</li>
+<li>A <a href="#the-2015-ministry-letter">ministry letter from March 2015</a> told network operators to redirect all of their customers' DNS traffic. I could not confirm whether it still applies.</li>
 </ul>
 </div>
 
@@ -134,10 +135,11 @@ Indonesian ISPs block sites on lists maintained by the communications ministry (
 [bebasid KominFudge table](https://github.com/bebasid/KominFudge/blob/main/README.en.md),
 report that the ministry has pushed home ISPs to redirect port 53 since 2015, and a
 [net4people thread](https://github.com/net4people/bbs/issues/319) from December 2023
-documents other Indonesian ISPs blocking DoT and DoH. I could not find the text of a
-regulation that requires port 53 redirection. These are community sources, and I would
-welcome a primary one. Biznet has since named the laws and regulations it relies on, which
-are listed under [Right of reply](#right-of-reply).
+documents other Indonesian ISPs blocking DoT and DoH. The 2015 push was a letter from the
+communications minister, which told network operators to redirect all of their customers' DNS
+traffic by 31 May 2015. I quote it under [The 2015 ministry letter](#the-2015-ministry-letter).
+Biznet has since named the laws and regulations it relies on, which are listed under
+[Right of reply](#right-of-reply).
 
 Answering every DNS question yourself is the cheapest way to make sure customers get the
 blocklist whichever resolver they chose, so that is the likely purpose of what follows.
@@ -822,7 +824,8 @@ says the policy covers every customer.
 **Legal basis.** I searched the laws and regulations Biznet cites for "DNS" and "port 53" and
 found neither term. Article 18 of [Regulation 5 of 2020](https://jdih.komdigi.go.id/produk_hukum/view/id/759/t/peraturan+menteri+komunikasi+dan+informatika+nomor+5+tahun+2020)
 requires ISPs to block what the minister orders, by the method the minister sets. Biznet's
-reply does not cite an order that sets port 53 redirection as the method.
+reply does not cite an order that sets port 53 redirection as the method. I later found
+[a letter from 2015](#the-2015-ministry-letter) that orders DNS redirection.
 
 **Logging.** I cannot check this answer from outside Biznet's network.
 
@@ -836,6 +839,48 @@ will cover.
 **Telling customers.** I read the Safe Surf page on 25 December. It says a site is blocked
 and cites Article 21. It does not mention DNS. Customers who open a blocked HTTPS site see a
 connection error and never reach the page (Finding 7).
+
+### The 2015 ministry letter
+
+On 26 December 2026 I found a ministry order to redirect DNS. It is letter
+283/KOMINFO/AI.02.02/03/2015, dated 31 March 2015 and issued by the communications minister at
+the time, Rudiantara. It is addressed to the chief executives of network operators, and its
+subject is "Penyiapan Penerapan DNS Nasional" (preparing to implement the National DNS). A photo
+of it ran in a [Hybrid article](https://hybrid.co.id/post/dns-nasional/) on 8 May 2015.
+[Detik](https://inet.detik.com/law-and-policy/d-2909489/ini-aturan-main-dns-nasional-ala-kominfo)
+printed the same six points that day, and the ministry
+[reposted an article with them](https://web.archive.org/web/20171123170219/https://www.kominfo.go.id/content/detail/4991/kominfo-finalisasi-dns-nasional/0/sorotan_media)
+on its website.
+
+![Photo of a letter on a computer screen, with the letterhead of Indonesia's Minister of Communication and Informatics. It is dated Jakarta, 31 March 2015, numbered 283/KOMINFO/AI.02.02/03/2015, and lists six numbered points about the National DNS above the minister's name and a round stamp.](/posts/biznet-dns-interception/kominfo-letter-283-2015.jpg)
+
+_The letter, as published by [Hybrid](https://hybrid.co.id/post/dns-nasional/) in May 2015._
+
+Point 3 orders the redirection:
+
+> Penyelenggara Jaringan wajib melakukan _redirection_ seluruh _traffic_ DNS dari pengguna akhir internet (pelanggan) menuju DNS Nasional.
+
+In English, "Network operators must redirect all DNS traffic from internet end users (customers)
+to the National DNS." Points 1 and 2 make the DNS of TRUST+Positif, the ministry's blocklist, the
+National DNS and tell operators to synchronise their resolvers with it. Point 4 sets a deadline
+of 31 May 2015. Point 5 extends the redirection to ISPs that use another operator's network. The
+chairman of the ISP association APJII
+[objected to points 3 and 5](https://inet.detik.com/law-and-policy/d-2909671/ketua-apjii-dns-nasional-sulit-diterapkan)
+and asked for synchronisation without redirection.
+
+The letter supports Biznet's answer that the government requires this. I could not settle four
+questions about it:
+
+- **Whether it still applies.** I found no later order that repeats or withdraws it, and Biznet did not cite it.
+- **Whether Biznet received it.** The list of recipients was an attachment, and the photo does not show it.
+- **Why Biznet started in January 2025.** That is almost ten years after the deadline. Most Biznet probe samples from July 2017 until then reached the real K-root ([Finding 5](#finding-5-it-began-on-21-january-2025-across-biznet)).
+- **Whether it covers everything Biznet does.** The letter says to send queries to the National DNS, and Biznet answers them from resolvers in its network. The photographed page does not mention port 53, forged source addresses, TTLs or DNSSEC.
+
+Biznet had restricted outside resolvers before. In October 2014 its president director
+[told CNN Indonesia](https://www.cnnindonesia.com/teknologi/20141008125322-192-5719/pengguna-internet-dilarang-pakai-dns-google)
+that the company had received an order and had blocked Google's DNS. The ministry
+[said on 9 October 2014](https://web.archive.org/web/20170518054415/https://kominfo.go.id/content/detail/4199/siaran-pers-no59pihkominfo102014-tentang-penjelasan-kementerian-kominfo-terkait-internet-service-provider-isp-blokir-google-publik-domain-name-system-dns/0/siaran_pers)
+that it had never asked ISPs to block any particular DNS server.
 
 ### Follow-up questions
 
@@ -856,8 +901,8 @@ here. The questions are quoted as I sent them.
 >
 > **6.** When two queries for the same name arrive within about two seconds, the second one gets the result of the first, even if only one of them has the CD (checking disabled) flag set. A normal query can then receive records that failed DNSSEC validation. I saw this with dnssec-failed.org, a test domain with broken signatures, and only from one connection. Could you check whether one customer's query can affect another customer's answer? I am happy to send the commands and logs.
 
-A document number in answer to question 1 would be the primary source I could not find for
-[DNS filtering in Indonesia](#dns-filtering-in-indonesia). Questions 2 and 3 decide what a home
+I sent question 1 before I found [the 2015 letter](#the-2015-ministry-letter). An answer would
+show whether Biznet relies on that letter or on a later order. Questions 2 and 3 decide what a home
 customer can do about the interception. Encrypted DNS is the workaround I recommend above, and
 the exemption Biznet described needs a company letter. Questions 5 and 6 come from Finding 7.
 I can only test from one line, so Biznet is better placed to check whether the CD behaviour
@@ -884,7 +929,10 @@ DNS to the key findings and recommendations. The measurements are unchanged.
 
 **26 December 2026.** I added the six questions I sent Biznet on 25 December, under
 [Follow-up questions](#follow-up-questions). I also corrected the sentence on when Biznet
-replied, which could be read as 18 December. The reply came on 24 December.
+replied, which could be read as 18 December. The reply came on 24 December. I also
+found [the 2015 ministry letter](#the-2015-ministry-letter) that orders DNS redirection. The post
+had said I could not find the text of such a rule, and I changed that passage, the key findings
+and the notes on Biznet's legal basis.
 
 ## Limitations
 
